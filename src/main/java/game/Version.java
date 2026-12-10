@@ -4,7 +4,7 @@ package game;
 public final class Version {
     private Version() {}
 
-    public static final String GAME = "0.3.3";
+    public static final String GAME = "0.3.4";
     /** Zwiekszaj, gdy zmienia sie WorldGenerator/Props tak, ze to samo ziarno daje inny swiat. 0.2.0 = 1. */
     public static final int WORLD_GEN = 3;
     public static final int SAVE_FORMAT = 4;

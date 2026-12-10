@@ -9,22 +9,24 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 import static org.lwjgl.opengl.GL33.*;
 
-/** Zrzut ekranu (F12): screenshots/summit_RRRRMMDD_GGMMSS_seed.png - razem z HUD, jak widzi gracz. */
+/**
+ * Zrzut ekranu (F12): screenshots/summit_RRRRMMDD_GGMMSS_seed.png - razem z HUD, jak widzi gracz.
+ * 0.3.4: katalog {@code screenshots/} w katalogu danych gry (jak zapisy i logi), a nie w katalogu roboczym.
+ */
 public final class Screenshot {
     private Screenshot() {}
 
-    private static final Path DIR = Paths.get("screenshots");
 
     /** Zapisuje aktualny back buffer. Zwraca sciezke pliku albo null przy bledzie. */
     public static String save(int width, int height, String tag) {
         try {
-            Files.createDirectories(DIR);
+            Path dir = game.util.GameDirs.screenshots();
+            Files.createDirectories(dir);
             ByteBuffer buf = BufferUtils.createByteBuffer(width * height * 4);
             glPixelStorei(GL_PACK_ALIGNMENT, 1);
             glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, buf);
@@ -39,7 +41,7 @@ public final class Screenshot {
             }
             String name = "summit_" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"))
                     + (tag == null || tag.isEmpty() ? "" : "_" + tag) + ".png";
-            File out = DIR.resolve(name).toFile();
+            File out = dir.resolve(name).toFile();
             ImageIO.write(img, "png", out);
             return out.getPath();
         } catch (IOException | RuntimeException e) {

@@ -10,13 +10,21 @@ import java.util.Properties;
 import java.util.Set;
 
 /**
- * Lokalizacja interfejsu (0.2.4). Teksty leza w resources/lang/pl.properties i en.properties (UTF-8),
+ * Lokalizacja interfejsu (0.2.4). Teksty leza w resources/lang/pl.properties, en.properties i ru.properties (UTF-8),
  * wiec polskie znaki nie zaleza od kodowania pliku zrodlowego. Jezyk domyslny: polski.
  * Brakujacy klucz w jezyku aktywnym jest szukany w polskim, na koncu zwracany jest sam klucz.
+ * <p>0.3.4: rosyjski ({@code ru}) znow jest utrzymywany - pelny zestaw kluczy (pilnuje tego LangConsistencyTest),
+ * cyrylica rysowana czcionka zapasowa ({@code summit:fonts/ui_fallback.ttf}).
  */
 public final class Lang {
 
-    public static final String[] CODES = {"pl", "en"};
+    public static final String[] CODES = {"pl", "en", "ru"};
+
+    /** Kod jezyka z listy {@link #CODES} albo "pl" dla nieznanego. */
+    public static String normalize(String languageCode) {
+        if (languageCode != null) for (String c : CODES) if (c.equalsIgnoreCase(languageCode.trim())) return c;
+        return "pl";
+    }
 
     private static Properties active = new Properties();
     private static Properties fallback = new Properties();
@@ -27,7 +35,7 @@ public final class Lang {
 
     /** Ladowanie jezyka; bezpieczne do wywolania wielokrotnie (zmiana jezyka w opcjach). */
     public static synchronized void load(String languageCode) {
-        String c = "en".equalsIgnoreCase(languageCode) ? "en" : "pl";
+        String c = normalize(languageCode);
         Properties pl = read("pl");
         fallback = pl;
         active = c.equals("pl") ? pl : read(c);
@@ -106,6 +114,10 @@ public final class Lang {
 
     /** Nazwa jezyka w nim samym. */
     public static String nativeName(String c) {
-        return "en".equals(c) ? "English" : "Polski";
+        switch (c) {
+            case "en": return "English";
+            case "ru": return "Русский";
+            default: return "Polski";
+        }
     }
 }

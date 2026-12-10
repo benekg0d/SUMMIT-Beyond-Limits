@@ -46,6 +46,7 @@ public class Menu {
         Supplier<Boolean> toggleGet;
         Runnable toggleFlip;
         float hover;                 // 0..1, animowane
+        SaveStore.Info save;         // wiersz listy zapisow - do podgladu miniatury (0.3.4)
     }
 
     private static final int ACCENT = Ui.argb(255, 120, 190, 255);
@@ -184,7 +185,76 @@ public class Menu {
         return null;
     }
 
-    private void refreshSaves() { saves = SaveStore.list(); }
+    private void refreshSaves() {
+        saves = SaveStore.list();
+        disposeThumbs();
+    }
+
+    // ------------------------------------------------------------ miniatury zapisow (0.3.4)
+
+    private final java.util.Map<String, Texture> thumbs = new java.util.HashMap<>();
+    private final java.util.Set<String> thumbFailed = new java.util.HashSet<>();
+
+    /** Tekstura miniatury zapisu (watek renderujacy) albo null. Wczytywana leniwie, z limitami rozmiaru. */
+    private Texture thumbOf(SaveStore.Info inf) {
+        if (inf == null || !inf.hasThumbnail || inf.dir == null) return null;
+        String key = inf.id + "@" + inf.generation;
+        Texture t = thumbs.get(key);
+        if (t != null || thumbFailed.contains(key)) return t;
+        game.save.Thumbnail.Image img = game.save.Thumbnail.read(inf.dir);
+        if (img == null) { thumbFailed.add(key); return null; }
+        try {
+            t = Texture.fromArgb("thumb:" + inf.id, img.w, img.h, img.argb).upload();
+            thumbs.put(key, t);
+        } catch (RuntimeException e) {
+            thumbFailed.add(key);
+            Log.warn("Miniatura zapisu " + inf.id + ": " + e.getMessage());
+        }
+        return t;
+    }
+
+    private void disposeThumbs() {
+        for (Texture t : thumbs.values()) t.dispose();
+        thumbs.clear();
+        thumbFailed.clear();
+    }
+
+    /** Zwalnia tekstury miniatur (zamykanie gry). */
+    public void dispose() { disposeThumbs(); }
+
+    /** Zapis, ktorego miniature pokazac obok panelu (zaznaczony wiersz albo zarzadzany zapis). */
+    private SaveStore.Info previewSave() {
+        if (screen == Screen.SAVE_ITEM) return managed();
+        if ((screen == Screen.SAVES || screen == Screen.SAVE_MANAGE) && selected >= 0 && selected < items.size()) return items.get(selected).save;
+        return null;
+    }
+
+    private void drawSavePreview(Ui ui, float alpha) {
+        SaveStore.Info inf = previewSave();
+        if (inf == null) return;
+        float px = optPanelX(), pw = optPanelW();
+        float room = vw - (px + pw) - 32f;
+        if (room < 220f) return;                                // waski ekran: bez podgladu
+        float w = Math.min(340f, room), h = w * 9f / 16f;
+        float x = px + pw + 16f, y = optListTop();
+        ui.rect(x - 6f, y - 6f, w + 12f, h + 100f, Ui.argb(Math.round(225 * alpha), 8, 15, 27));
+        ui.rectOutline(x - 6f, y - 6f, w + 12f, h + 100f, 1f, Ui.argb(Math.round(110 * alpha), 150, 195, 240));
+        Texture t = thumbOf(inf);
+        if (t != null) {
+            ui.image(t, x, y, w, h, Ui.withAlpha(0xFFFFFFFF, alpha));
+        } else {
+            ui.rect(x, y, w, h, Ui.argb(Math.round(200 * alpha), 20, 30, 46));
+            ui.textCentered(Lang.t("saves.nothumb"), x + w / 2f, y + h / 2f - 9f, 16f, Ui.withAlpha(DIM, alpha));
+        }
+        ui.rect(x, y + h, w, 2f, Ui.withAlpha(ORANGE, alpha));
+        ui.text(clip(ui, inf.name, 20f, w), x, y + h + 10f, 20f, Ui.withAlpha(TEXT, alpha));
+        String d = SaveGame.describe(inf);
+        if (d != null) {
+            String[] parts = d.split("  \\|  ");
+            float ly = y + h + 38f;
+            for (int i = 0; i < parts.length && i < 3; i++, ly += 16f) ui.text(clip(ui, parts[i], 13.5f, w), x, ly, 13.5f, Ui.withAlpha(DIM, alpha));
+        }
+    }
 
     private static String clip(Ui ui, String t, float size, float maxW) {
         if (ui.textWidth(t, size) <= maxW) return t;
@@ -266,6 +336,7 @@ public class Menu {
                     final SaveStore.Info inf = i;
                     Item it = row(() -> inf.name, () -> SaveGame.describe(inf), () -> { pendingArg = inf.id; pending = Action.LOAD_SLOT; });
                     it.enabled = () -> inf.status != SaveStore.Status.CORRUPT;
+                    it.save = inf;
                     items.add(it);
                 }
                 for (Path lp : LegacySave.find()) {
@@ -283,7 +354,9 @@ public class Menu {
             case SAVE_MANAGE: {
                 for (SaveStore.Info i : saves) {
                     final SaveStore.Info inf = i;
-                    items.add(row(() -> inf.name, () -> inf.id, () -> { manageId = inf.id; goTo(Screen.SAVE_ITEM); }));
+                    Item it = row(() -> inf.name, () -> inf.id, () -> { manageId = inf.id; goTo(Screen.SAVE_ITEM); });
+                    it.save = inf;
+                    items.add(it);
                 }
                 if (saves.isEmpty()) { Item e = row(() -> Lang.t("saves.empty"), null, () -> { }); e.enabled = () -> false; items.add(e); }
                 items.add(button("opt.back", () -> goTo(Screen.SAVES)));
@@ -729,6 +802,8 @@ public class Menu {
             drawOptionRow(ui, items.get(i), i == selected, r[0], r[1], r[2], r[3]);
         }
         ui.clipEnd();
+
+        drawSavePreview(ui, a);
 
         // pasek przewijania
         if (scrollMax > 0f) {

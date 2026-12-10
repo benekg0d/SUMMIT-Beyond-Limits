@@ -138,6 +138,52 @@ public final class Expedition {
         return true;
     }
 
+    /**
+     * Zaklada przedmiot z dowolnego ekwipunku (plecak albo depozyt; przeciaganie na slot wyposazenia, 0.3.4).
+     * Poprzednio noszony przedmiot trafia w to samo miejsce zrodla (zamiana). False, gdy przedmiot nie pasuje do slotu.
+     */
+    public boolean equipFrom(Inventory src, int index, ItemType.Slot target) {
+        Stack st = src == null ? null : src.get(index);
+        if (st == null || st.type.slot == null) return false;
+        if (target != null && st.type.slot != target) { say(Lang.f("exp.wrongslot", st.type.nameText())); return false; }
+        if (st.count > 1) {                                    // zakladamy jedna sztuke ze stosu
+            if (worn[st.type.slot.ordinal()] != null) { say(Lang.f("exp.wrongslot", st.type.nameText())); return false; }
+            worn[st.type.slot.ordinal()] = src.takeOne(index);
+        } else {
+            Stack old = worn[st.type.slot.ordinal()];
+            worn[st.type.slot.ordinal()] = st;
+            src.set(index, old);
+        }
+        refreshCapacity();
+        say(Lang.f("exp.equip", st.type.nameText()));
+        return true;
+    }
+
+    /**
+     * Zdejmuje przedmiot na KONKRETNY slot ekwipunku {@code dst} (plecak albo depozyt). Gdy slot jest zajety
+     * przedmiotem pasujacym do tego samego miejsca wyposazenia - zamiana (zaklada go). Do plecaka bez limitu masy
+     * (jak {@link #unequip}), inaczej nie daloby sie zdjac plecaka.
+     */
+    public boolean unequipInto(ItemType.Slot slot, Inventory dst, int index) {
+        Stack st = worn[slot.ordinal()];
+        if (st == null || dst == null || index < 0 || index >= dst.size()) return false;
+        Stack there = dst.get(index);
+        if (there == null) {
+            worn[slot.ordinal()] = null;
+            dst.set(index, st);
+        } else if (there.type.slot == slot && there.count == 1) {
+            worn[slot.ordinal()] = there;
+            dst.set(index, st);
+            say(Lang.f("exp.equip", there.type.nameText()));
+        } else {
+            say(Lang.t("exp.slot.busy"));
+            return false;
+        }
+        refreshCapacity();
+        say(Lang.f("exp.unequip", st.type.nameText()));
+        return true;
+    }
+
     // ------------------------------------------------------------ obliczanie efektow
 
     public GearEffects gear() { return gear; }
@@ -179,6 +225,9 @@ public final class Expedition {
     // ------------------------------------------------------------ komunikaty
 
     private void say(String text) { messages.add(text); }
+
+    /** Komunikat dla gracza (toast) z ekranow UI. */
+    public void notify(String text) { if (text != null && !text.isEmpty()) say(text); }
 
     public String consumeMessage() { return messages.isEmpty() ? null : messages.remove(0); }
 

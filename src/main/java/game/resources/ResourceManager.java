@@ -41,6 +41,8 @@ public final class ResourceManager {
     public static final long MAX_TEXTURE_BYTES = 4L * 1024 * 1024;
     public static final long MAX_FONT_BYTES = 8L * 1024 * 1024;
     public static final long MAX_OTHER_BYTES = 16L * 1024 * 1024;
+    /** Dzwiek (MP3/WAV): limit pliku; po zdekodowaniu do PCM obowiazuje {@code SoundManager.MAX_PCM_BYTES}. */
+    public static final long MAX_SOUND_BYTES = 32L * 1024 * 1024;
     public static final int MAX_TEXTURE_SIZE = 2048;
     private static final int MAX_CACHED_TEXTURES = 512;
 
@@ -101,11 +103,12 @@ public final class ResourceManager {
 
     // ------------------------------------------------------------ bajty
 
-    /** Limit rozmiaru pliku zasobu wg rozszerzenia (PNG 4 MB, czcionka 8 MB, inne 16 MB). */
+    /** Limit rozmiaru pliku zasobu wg rozszerzenia (PNG 4 MB, czcionka 8 MB, dzwiek 32 MB, inne 16 MB). */
     public static long limitFor(String path) {
         String p = path.toLowerCase();
         if (p.endsWith(".png")) return MAX_TEXTURE_BYTES;
         if (p.endsWith(".ttf") || p.endsWith(".otf")) return MAX_FONT_BYTES;
+        if (p.endsWith(".mp3") || p.endsWith(".wav")) return MAX_SOUND_BYTES;
         return MAX_OTHER_BYTES;
     }
 
@@ -155,6 +158,25 @@ public final class ResourceManager {
             return null;
         }
     }
+
+    /**
+     * Bajty zasobu bazowego gry (classpath {@code /assets/PRZESTRZEN/SCIEZKA}) z pominieciem paczek, modow i katalogu
+     * uzytkownika - wersja zapasowa, gdy plik z paczki jest uszkodzony albo nie spelnia wymagan (np. czcionka bez
+     * polskich znakow). Null, gdy brak.
+     */
+    public static byte[] loadBase(ResourceId id) {
+        if (id == null) return null;
+        try (InputStream in = ResourceManager.class.getResourceAsStream("/assets/" + id.namespace + "/" + id.path)) {
+            if (in == null) return null;
+            return in.readNBytes((int) limitFor(id.path));
+        } catch (IOException e) {
+            problem("Zasob bazowy " + id + ": " + e.getMessage());
+            return null;
+        }
+    }
+
+    /** Zglasza problem z zasobem (diagnostyka w menu "Dane gry" + log), np. odrzucona czcionka lub dzwiek z paczki. */
+    public static void report(String msg) { problem(msg); }
 
     /** Skad pochodzi zasob ("pack:nazwa", "mod:id", "user:assets", "base") albo null, gdy brak. */
     public static String sourceOf(ResourceId id) {

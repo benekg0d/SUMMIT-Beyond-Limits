@@ -1,4 +1,4 @@
-# Tworzenie modów (0.3.2)
+# Tworzenie modów (0.3.2, aktualizacja 0.3.4)
 
 Mod to **dane**, nie kod: gra nigdy nie wykonuje skryptów ani klas z moda.
 
@@ -8,7 +8,7 @@ mods/<id>/
   mod.json
   data/items/*.json          (przedmioty, zob. ITEM_FORMAT.md)
   assets/textures/items/*.png  (ścieżka w grze: <id>:textures/items/x.png)
-  localization/pl.properties, en.properties   (UTF-8)
+  localization/pl.properties, en.properties, ru.properties   (UTF-8)
 ```
 
 ## `mod.json`
@@ -40,4 +40,10 @@ Zapis zapamiętuje użyte mody (`mods.json`). Gdy moda brakuje – gra ostrzega,
 ## Bezpieczeństwo / limity
 Manifest ≤ 64 KB, plik przedmiotu ≤ 64 KB, lokalizacja ≤ 256 KB, ≤ 1000 przedmiotów na mod; ścieżki z `..`, ścieżki bezwzględne i dowiązania symboliczne są odrzucane. Tryb awaryjny: `--safe-mode`.
 
-Czego mod **nie może** (0.3.2): dodawać kodu, zmieniać generatora świata, nadpisywać przedmiotów `summit:`, dodawać modeli 3D/dźwięków do gry (zarezerwowane).
+## Lokalizacja
+Gra obsługuje `pl`, `en` i (od 0.3.4) `ru`. Brak tekstu w aktywnym języku → polski → angielski → nazwa wyliczona z id. Walidator (`validateGameData`) zgłasza INFO „brak tłumaczenia … dla: ru”, gdy mod ma tylko część języków – przykład `alpine_extras` ma wszystkie trzy. Cyrylica jest rysowana czcionką zapasową gry.
+
+## Grafika, czcionki i dźwięki gry
+Mod może podmieniać tylko zasoby ze **swojej** przestrzeni nazw (`<id>:…`). Wygląd gry (tekstury `summit:`, czcionki `summit:fonts/…`, dźwięki `summit:sounds/…`) zmienia się **paczką zasobów** – zob. RESOURCE_PACKS.md.
+
+Czego mod **nie może** (0.3.4): dodawać kodu, zmieniać generatora świata, nadpisywać przedmiotów `summit:`, dodawać modeli 3D ani nowych dźwięków odtwarzanych przez grę (zarezerwowane).

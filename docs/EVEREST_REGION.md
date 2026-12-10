@@ -1,4 +1,4 @@
-# Region Mount Everestu (0.3.0)
+# Region Mount Everestu (0.3.0; bez zmian do 0.3.4, `WORLD_GEN` = 3)
 
 ## Idea
 Teren to nadal czysta funkcja `heightAt(seed, x, z)`; chunki nie przechowują danych, generują się deterministycznie i sąsiadują bez szwów.

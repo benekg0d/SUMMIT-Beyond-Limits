@@ -12,7 +12,7 @@ Projekt używa Gradle Wrapper, Java 17, LWJGL 3.3.4 i klasy startowej `game.Main
 ## Polecenia PowerShell
 
 ```powershell
-# Kompilacja, testy JUnit, JAR (instalator EXE tylko przez packageInstaller)
+# Kompilacja, testy JUnit, walidacja danych (check), JAR
 .\gradlew.bat clean build
 
 # Sam JAR
@@ -21,33 +21,39 @@ Projekt używa Gradle Wrapper, Java 17, LWJGL 3.3.4 i klasy startowej `game.Main
 # Przenośna dystrybucja ZIP (launcher + biblioteki + natives)
 .\gradlew.bat distZip
 
-# Sam instalator EXE
+# Aplikacja z własnym JRE (folder z .exe) / instalator EXE (WiX 3.x)
 .\gradlew.bat packageExe
+.\gradlew.bat packageInstaller
 
 # Uruchomienie z Gradle
 .\gradlew.bat run
+.\gradlew.bat run --args="--benchmark"     # pomiar wydajności w grze (zob. TESTING.md)
 ```
 
 ## Wyniki
 
 - `build/libs/SUMMIT-Beyond-Limits-<wersja>.jar` — plik aplikacji; samodzielnie nie zawiera zewnętrznych bibliotek.
 - `build/distributions/SUMMIT-Beyond-Limits-<wersja>.zip` — przenośna dystrybucja z launcherem i zależnościami.
-- `build/installer/SUMMIT Beyond Limits-<wersja>.exe` — instalator Windows z prywatnym runtime Java.
+- `build/dist-exe/SUMMIT Beyond Limits/SUMMIT Beyond Limits.exe` — aplikacja z prywatnym runtime Java (`packageExe`).
+- `build/installer/SUMMIT Beyond Limits-<wersja>.exe` — instalator Windows (`packageInstaller`).
 
-`build` automatycznie uruchamia `packageExe` po zakończeniu standardowego builda na Windows. Na Linux/macOS zadanie EXE jest pomijane; konfiguracja natywnych bibliotek w tym projekcie jest obecnie przeznaczona dla Windows x64.
+`build` nie uruchamia pakowania EXE – to osobne zadania. Konfiguracja natywnych bibliotek (`lwjglNatives`) jest ustawiona na Windows x64; na Linuksie/macOS zmień ją w `build.gradle` (zob. README).
 
 ## Uwagi
 
-- Zasoby z `src/main/resources` (shadery, dźwięki) są automatycznie umieszczane w JAR.
+- Zasoby z `src/main/resources` (shadery, dane, lokalizacja, `assets/summit/` – tekstury, czcionki, dźwięki; licencje czcionek w `licenses/`) są automatycznie umieszczane w JAR.
 - Ustawienia i zapisy to dane użytkownika (katalog użytkownika, zob. README), nie są pakowane do JAR.
 - Jeśli zmienisz nazwę lub pakiet klasy startowej, zaktualizuj `mainClassName` w `build.gradle`.
 - Instalator EXE wymaga WiX Toolset. Samo posiadanie JDK 17 nie wystarczy.
 - Pierwsze uruchomienie EXE przetestuj na komputerze bez zainstalowanej Javy.
 
-## Testy (0.3.2)
+## Testy i pomiary
 ```powershell
-.\gradlew.bat test          # JUnit 5, bez okna i OpenGL
-.\gradlew.bat regression    # programy regresyjne (survival, gameplay, region Everest)
+.\gradlew.bat test              # JUnit 5, bez okna i OpenGL (153 testy w 0.3.4)
+.\gradlew.bat validateGameData  # walidacja danych bazowych i examples/ (podpięta pod check/build)
+.\gradlew.bat regression        # programy regresyjne (survival, gameplay, region Everest)
+.\gradlew.bat cpuBenchmark      # pomiar części CPU (bez okna i GPU)
+scripts\BENCHMARK.bat            # cpuBenchmark + benchmark w grze
 ```
 Zależności testowe (`junit-bom 5.10.2`) są pobierane z Maven Central przy pierwszym uruchomieniu.
 

@@ -11,7 +11,8 @@ saves/expedition_001/
   camps.json          obozy i depozyty
   dropped_items.json  przedmioty upuszczone w świecie
   mods.json           lista wymaganych modów
-  backups/gen-N/      do 5 poprzednich kompletów
+  thumbnail.png       (0.3.4, opcjonalnie) miniatura 320×180 – klatka sceny bez HUD z chwili zapisu
+  backups/gen-N/      do 5 poprzednich kompletów (z miniaturą)
 ```
 Teren **nie** jest zapisywany – wynika z ziarna i wersji generatora (`WORLD_GEN` = 3, bez zmian względem 0.3.1).
 
@@ -30,4 +31,8 @@ Zapis idzie do katalogu `.staging`, każdy plik pisany atomowo (plik tymczasowy 
 3. tworzy nowy zapis JSON, a oryginał zmienia nazwę na `slot1.properties.imported` (nic nie jest kasowane),
 4. odmawia importu, gdy `worldGen` ≠ 3 (inny teren) – plik zostaje nietknięty.
 
-Ograniczenie 0.3.2: brak miniatury (`thumbnail.png`) zapisu.
+## Miniatura (0.3.4)
+- Przy zapisie (`F5`, autozapis, *Zapisz grę* w pauzie) gra przechwytuje klatkę sceny 3D **przed** narysowaniem HUD i menu, zmniejsza ją do 320×180 (przycięcie do 16:9, uśrednianie pikseli) i zapisuje jako PNG. Przy wejściu do pauzy miniatura jest odświeżana – „Zapisz i wyjdź” z menu głównego używa właśnie jej. W trakcie zaciemnienia ekranu (utrata przytomności) zostaje poprzednia.
+- `metadata.json` dostaje pole `"thumbnail": {"file": "thumbnail.png", "generation": N}` (generacja, z której pochodzi obraz). Pole jest opcjonalne – zapisy 0.3.2/0.3.3 bez miniatury działają bez zmian, a 0.3.3 ignoruje nieznane pole.
+- Miniatura **nie** wchodzi do sum kontrolnych: uszkodzona, za duża (> 1 MB lub > 640 px) albo brakująca miniatura nie blokuje wczytania – menu pokazuje wtedy „Brak miniatury”.
+- `SAVE_FORMAT` pozostaje 4 (zmiana zgodna wstecz).

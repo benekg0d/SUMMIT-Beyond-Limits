@@ -64,6 +64,8 @@ public final class SaveStore {
         public String error;
         public Path dir;
         public List<String> requiredMods = new ArrayList<>();
+        /** Czy zapis ma miniature {@code thumbnail.png} (0.3.4). */
+        public boolean hasThumbnail;
     }
 
     public static Path dir(String id) { return GameDirs.saves().resolve(id); }
@@ -90,6 +92,7 @@ public final class SaveStore {
         i.id = id;
         i.dir = d;
         i.name = id;
+        i.hasThumbnail = Thumbnail.exists(d);
         try {
             Json.Obj m = new Json.Obj(Json.parseObject(SafeFiles.readString(d.resolve(META), 1 << 20)));
             i.name = m.str("name", id);
@@ -158,6 +161,15 @@ public final class SaveStore {
      * Zwraca numer nowej generacji.
      */
     public static synchronized long write(Path d, Map<String, Map<String, Object>> docs, Map<String, Object> meta) throws IOException {
+        return write(d, docs, meta, null);
+    }
+
+    /**
+     * Jak {@link #write(Path, Map, Map)}, plus miniatura PNG ({@code thumbnail.png}, 0.3.4). Miniatura jest zapisywana
+     * atomowo przed zatwierdzeniem metadata.json, ale nie wchodzi do sum kontrolnych (jej uszkodzenie nie blokuje
+     * wczytania). {@code thumbnailPng == null} - poprzednia miniatura zostaje.
+     */
+    public static synchronized long write(Path d, Map<String, Map<String, Object>> docs, Map<String, Object> meta, byte[] thumbnailPng) throws IOException {
         Files.createDirectories(d);
         long prevGen = 0;
         boolean hadPrev = false;
@@ -185,13 +197,31 @@ public final class SaveStore {
         Map<String, Object> m = new LinkedHashMap<>(meta);
         m.put("generation", gen);
         m.put("files", files);
+        if (thumbnailPng != null && thumbnailPng.length > Thumbnail.MAX_BYTES) thumbnailPng = null;   // nie powinno sie zdarzyc (320x180)
+        if (thumbnailPng != null) {
+            Files.write(stage.resolve(Thumbnail.FILE), thumbnailPng);
+            m.put("thumbnail", Json.obj("file", Thumbnail.FILE, "generation", gen));
+        } else if (Files.isRegularFile(d.resolve(Thumbnail.FILE))) {
+            m.put("thumbnail", Json.obj("file", Thumbnail.FILE, "generation", thumbGeneration(metaFile, prevGen)));
+        }
         // kopia poprzedniego kompletu (tylko gdy byl poprawny)
         if (hadPrev) backupCurrent(d, prevGen);
         for (String name : docs.keySet()) move(stage.resolve(name), d.resolve(name));
+        if (thumbnailPng != null) move(stage.resolve(Thumbnail.FILE), d.resolve(Thumbnail.FILE));
         SafeFiles.atomicWriteString(metaFile, Json.write(m));      // metadata.json na koncu = punkt zatwierdzenia
         SafeFiles.deleteRecursive(stage);
         pruneBackups(d);
         return gen;
+    }
+
+    /** Generacja, z ktorej pochodzi obecna miniatura (z poprzedniego metadata.json), albo 0. */
+    private static long thumbGeneration(Path metaFile, long fallback) {
+        try {
+            Json.Obj m = new Json.Obj(Json.parseObject(SafeFiles.readString(metaFile, 1 << 20)));
+            return m.obj("thumbnail").lng("generation", fallback);
+        } catch (IOException | RuntimeException e) {
+            return 0;
+        }
     }
 
     private static void move(Path from, Path to) throws IOException {
@@ -207,7 +237,7 @@ public final class SaveStore {
         try {
             if (Files.exists(b)) SafeFiles.deleteRecursive(b);
             Files.createDirectories(b);
-            for (String n : new String[]{META, "world.json", "player.json", "inventory.json", "equipment.json", "camps.json", "dropped_items.json", "mods.json"}) {
+            for (String n : new String[]{META, "world.json", "player.json", "inventory.json", "equipment.json", "camps.json", "dropped_items.json", "mods.json", Thumbnail.FILE}) {
                 Path src = d.resolve(n);
                 if (Files.isRegularFile(src)) Files.copy(src, b.resolve(n), StandardCopyOption.REPLACE_EXISTING);
             }

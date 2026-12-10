@@ -294,7 +294,7 @@ public final class Inventory {
     /** Scala stos {@code from} w {@code to} (ten sam typ, stackowalny). Reszta zostaje w {@code from}. */
     public boolean merge(int from, int to) {
         Stack a = get(from), b = get(to);
-        if (a == null || b == null || from == to || a.type != b.type || !a.type.stackable()) return false;
+        if (from == to || !canStack(a, b)) return false;
         int room = a.type.stackMax - b.count;
         if (room <= 0) return false;
         int k = Math.min(room, a.count);
@@ -330,12 +330,92 @@ public final class Inventory {
         return true;
     }
 
+    /** Czy dwa stosy mozna polaczyc w jeden (ten sam typ, stackowalny, ten sam ladunek i wytrzymalosc). */
+    public static boolean canStack(Stack a, Stack b) {
+        if (a == null || b == null || a.type != b.type || !a.type.stackable()) return false;
+        return Math.abs(a.charge - b.charge) < 1e-4f && Math.abs(a.durability - b.durability) < 1e-4f;
+    }
+
+    /**
+     * Przeniesienie (przeciagnij i upusc, 0.3.4) stosu {@code src[i]} na KONKRETNY slot {@code dst[j]} - takze
+     * miedzy ekwipunkami (plecak, depozyt). Zasady:
+     * <ul>
+     * <li>pusty slot docelowy: przenosi caly stos; gdy nie miesci sie wg udzwigu, a jest stackowalny - tyle sztuk, ile wejdzie,</li>
+     * <li>ten sam przedmiot: dopelnia stos (limit stosu i udzwigu), reszta zostaje w zrodle,</li>
+     * <li>inny przedmiot: zamiana miejscami, o ile udzwig obu stron na to pozwala.</li>
+     * </ul>
+     * Nic nie ginie i nie powiela sie; przy odmowie oba ekwipunki zostaja bez zmian. Zwraca liczbe przeniesionych
+     * sztuk (zamiana = cala liczba sztuk zrodla), 0 przy odmowie.
+     */
+    public static int transferTo(Inventory src, int i, Inventory dst, int j) {
+        Stack s = src.get(i);
+        if (s == null || j < 0 || j >= dst.slots.length) return 0;
+        if (src == dst) {
+            if (i == j) return 0;
+            Stack d0 = dst.slots[j];
+            if (canStack(s, d0)) {
+                int room = s.type.stackMax - d0.count;
+                if (room <= 0) return 0;
+                int k = Math.min(room, s.count);
+                d0.count += k;
+                s.count -= k;
+                if (s.count <= 0) src.slots[i] = null;
+                return k;
+            }
+            src.slots[j] = s;                   // przesuniecie albo zamiana (masa sie nie zmienia)
+            src.slots[i] = d0;
+            return s.count;
+        }
+        Stack d = dst.slots[j];
+        if (d == null) {
+            int n = s.count;
+            if (!dst.weightAllows(s.weight())) {
+                if (!s.type.stackable() || s.type.chargeType != ChargeType.NONE) return 0;
+                n = dst.fitsByWeight(s.type, s.charge, s.count);
+                if (n <= 0) return 0;
+            }
+            if (n == s.count) { src.slots[i] = null; dst.slots[j] = s; return n; }
+            Stack part = s.splitOff(n);
+            if (part == null) return 0;
+            dst.slots[j] = part;
+            return n;
+        }
+        if (canStack(s, d)) {
+            int room = s.type.stackMax - d.count;
+            int k = Math.min(Math.min(room, s.count), dst.fitsByWeight(s.type, s.charge, s.count));
+            if (k <= 0) return 0;
+            d.count += k;
+            s.count -= k;
+            if (s.count <= 0) src.slots[i] = null;
+            return k;
+        }
+        if (d.type == s.type && s.type.stackable()) return 0;                  // pelny stos tego samego typu
+        // zamiana: sprawdz udzwig po obu stronach
+        float sw = s.weight(), dw = d.weight();
+        if (dst.capacityKg != Float.MAX_VALUE && dst.weightKg() - dw + sw > dst.capacityKg + 1e-4f && sw > dw) return 0;
+        if (src.capacityKg != Float.MAX_VALUE && src.weightKg() - sw + dw > src.capacityKg + 1e-4f && dw > sw) return 0;
+        src.slots[i] = d;
+        dst.slots[j] = s;
+        return s.count;
+    }
+
+    /** Czy dodatkowe {@code kg} zmieszcza sie w limicie udzwigu. */
+    public boolean weightAllows(float kg) {
+        return capacityKg == Float.MAX_VALUE || weightKg() + kg <= capacityKg + 1e-4f;
+    }
+
+    /** Indeks pierwszego wolnego slotu albo -1. */
+    public int firstFree() {
+        for (int k = 0; k < slots.length; k++) if (slots[k] == null) return k;
+        return -1;
+    }
+
     /** Porzadkuje ekwipunek: kategoria, potem nazwa, potem uid; scala niepelne stosy. */
     public void sort() {
         // najpierw scal stosy tego samego typu
         for (int i = 0; i < slots.length; i++) {
             for (int j = i + 1; j < slots.length; j++) {
-                if (slots[i] != null && slots[j] != null && slots[i].type == slots[j].type && slots[i].type.stackable()) merge(j, i);
+                if (canStack(slots[i], slots[j])) merge(j, i);
             }
         }
         List<Stack> l = all();

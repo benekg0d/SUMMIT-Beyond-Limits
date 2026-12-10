@@ -8,7 +8,7 @@ public final class ItemIcons {
 
     private static final int TILE = Ui.argb(255, 24, 30, 40);
 
-    // ikony PNG z makiety (resources/game/icons); przedmioty bez pliku sa rysowane z prymitywow
+    // ikony PNG (summit:textures/items/..., przez ResourceManager - paczki moga je podmienic); bez pliku - rysunek z prymitywow
     /** Tekstura ikony (ResourceManager: paczki zasobow > mod > zasoby bazowe) albo null, gdy przedmiot nie ma ikony. */
     private static Texture texture(ItemType t) {
         return t.icon == null ? null : game.resources.ResourceManager.textureOrNull(t.icon);

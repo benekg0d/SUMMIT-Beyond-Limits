@@ -3,7 +3,7 @@ plugins {
     id 'application'
 }
 
-version = '0.3.3'
+version = '0.3.4'
 
 def lwjglVersion = "3.3.4"
 def lwjglNatives = "natives-windows"
@@ -71,6 +71,20 @@ def regressionTask = { String taskName, String mainCls, List<String> args ->
 regressionTask('regressionSurvival', 'game.Exp031Test', ['42'])
 regressionTask('regressionGameplay', 'game.GameplayTest', ['42'])
 regressionTask('regressionRegion', 'RegionTest', [])
+// Pomiar CPU bez okna i GPU (0.3.4): generowanie swiata, siatki chunkow, klatka symulacji.
+// ./gradlew cpuBenchmark  -> wynik na konsoli i w build/cpu-benchmark-home/logs/cpu_benchmark.txt
+// Pomiar z GPU (renderowanie): ./gradlew run --args="--benchmark" albo scripts/BENCHMARK.bat
+tasks.register('cpuBenchmark', JavaExec) {
+    group = 'verification'
+    description = 'Pomiar wydajnosci czesci CPU gry (bez okna, bez GPU).'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'game.CpuBenchmark'
+    args = ['42', '5']
+    systemProperty 'summit.home', layout.buildDirectory.dir('cpu-benchmark-home').get().asFile.absolutePath
+    systemProperty 'java.awt.headless', 'true'
+    maxHeapSize = '2g'
+}
 tasks.register('regression') {
     group = 'verification'
     description = 'Wszystkie programy regresyjne (survival, gameplay, region Everest).'

@@ -46,6 +46,8 @@ public final class SaveGame {
     public static final class Snapshot {
         public final Map<String, Map<String, Object>> docs = new LinkedHashMap<>();
         public final Map<String, Object> meta = new LinkedHashMap<>();
+        /** Miniatura (0.3.4) - kodowana do PNG dopiero przy zapisie plikow (tez w watku tla). */
+        public game.save.Thumbnail.Image thumbnail;
     }
 
     public static Snapshot snapshot(Session s, Camera cam, String name, String createdAt) {
@@ -88,6 +90,7 @@ public final class SaveGame {
         sn.meta.put("playTimeSec", s.playTime);
         sn.meta.put("altitudeM", Math.round(s.player.getAltitudeMeters()));
         sn.meta.put("requiredMods", new ArrayList<Object>(mods));
+        sn.thumbnail = s.thumbnail;
         return sn;
     }
 
@@ -147,7 +150,12 @@ public final class SaveGame {
     }
 
     private static synchronized void writeSnapshot(Path d, Snapshot sn) throws IOException {
-        SaveStore.write(d, sn.docs, sn.meta);
+        byte[] png = null;
+        if (sn.thumbnail != null) {
+            try { png = game.save.Thumbnail.encodePng(sn.thumbnail); }
+            catch (IOException | RuntimeException e) { Log.warn("Miniatura zapisu pominieta: " + e.getMessage()); }
+        }
+        SaveStore.write(d, sn.docs, sn.meta, png);
     }
 
     // ------------------------------------------------------------ odczyt

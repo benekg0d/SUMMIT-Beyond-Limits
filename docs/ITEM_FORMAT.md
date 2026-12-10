@@ -27,10 +27,10 @@ Mody: `mods/<id>/data/items/*.json`. Użytkownik: `data/items/*.json` (przestrze
 | `schemaVersion` | int | musi być `1` |
 | `id` | `ns:nazwa` | wymagane; `ns` = id moda (`summit` tylko dla gry, `user` dla `data/items`); małe litery, cyfry, `_` |
 | `legacyNames` | string[] | stare nazwy enumów (migracja zapisów 0.3.1) |
-| `name`, `description` | klucz lokalizacji | brak tekstu → nazwa wyliczona z id |
-| `category` | `climb` `clothes` `survival` `food` `tools` | |
+| `name`, `description` | klucz lokalizacji | teksty w `localization/pl|en|ru.properties`; brak tekstu → nazwa wyliczona z id |
+| `category` | `climb` `clothes` `survival` `food` `tools` | zakładka/filtr w ekwipunku |
 | `weight` | kg | ≥ 0 |
-| `maxStack` | int | 1 = niestackowalny |
+| `maxStack` | int | 1 = niestackowalny; stosy łączą się tylko przy tym samym ładunku i zużyciu, a przedmiotów z `chargeType` ≠ `none` nie da się dzielić w UI (0.3.4) |
 | `maxDurability` | float | 0 = brak |
 | `chargeType` | `none` `oxygen` `water` `fuel` `rope` | licznik ładunku |
 | `maxCharge`, `chargeWeightKg` | float | pojemność i waga na jednostkę ładunku |
@@ -38,7 +38,7 @@ Mody: `mods/<id>/data/items/*.json`. Użytkownik: `data/items/*.json` (przestrze
 | `use` | `none drink eat cook melt pitch oxygen heal dex diamox` | akcja po użyciu |
 | `color` | `#RRGGBB` | kolor zastępczej ikony i znacznika w świecie |
 | `icon` | `ns:ścieżka.png` lub `null` | `null` = ikona rysowana z prymitywów |
-| `model` | `null` | zarezerwowane (brak modeli 3D w 0.3.2) |
+| `model` | `null` | zarezerwowane (brak modeli 3D do 0.3.4) |
 | `actions` | string[] | dozwolone akcje: `equip unequip drop …` |
 | `properties` | obiekt | patrz niżej |
 

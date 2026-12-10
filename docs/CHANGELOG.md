@@ -2,6 +2,34 @@
 
 Format oparty na [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersjonowanie [SemVer](https://semver.org/lang/pl/).
 
+## [0.3.4] – 2026-12-10 – Interfejs ekwipunku, miniatury zapisów, zasoby i język rosyjski
+
+### Dodano
+- **Miniatura zapisu** `thumbnail.png` (320×180): klatka sceny 3D bez HUD i menu, przechwytywana przy `F5`, autozapisie, *Zapisz grę* w pauzie i przy wejściu do pauzy (dla „Zapisz i wyjdź” z menu głównego). Podgląd obok listy w *Wczytaj grę* i *Zarządzaj zapisami* (nazwa, wysokość, czas gry, data). Miniatura jest w kopiach zapasowych, ale poza sumami kontrolnymi – jej uszkodzenie nie blokuje wczytania.
+- **Ekwipunek – obsługa myszą:** przeciągnij i upuść w plecaku i depozycie (przeniesienie, łączenie, zamiana), między plecakiem a depozytem (z udźwigiem, częściowy transfer), na sloty wyposażenia (tylko pasujące) i z nich (na wybrany slot), na pasek szybkiego dostępu; zamiana slotów paska przeciąganiem, usunięcie przypisania przez upuszczenie poza panelami; `Shift`+LPM – szybki transfer; przyciski *Podziel ½* / *Oddziel 1*; *Sortuj* dla plecaka i depozytu; liczniki stosów na zakładkach kategorii; filtr przyciemnia niepasujące przedmioty w depozycie; duch przeciąganego przedmiotu i zielona/czerwona ramka celu.
+- **Czcionki i dźwięki przez ResourceManager:** `summit:fonts/ui.ttf` (Barlow Condensed), `summit:fonts/ui_fallback.ttf` (Fira Sans SemiBold, SIL OFL – cyrylica), `summit:sounds/…` (MP3, a z paczki także WAV o tej samej nazwie; opcjonalny `ambient/avalanche`). Kontrola znaków czcionek (ASCII + polskie / cyrylica), limit długości dźwięku z paczki (64 MB PCM), powrót do zasobów gry z wpisem w diagnostyce. Zmiana paczek działa bez restartu (atlas czcionki i dźwięki wczytywane ponownie).
+- **Język rosyjski** w przełączniku języka (pl → en → ru): pełne tłumaczenie wszystkich 383 kluczy, cyrylica w atlasie czcionki (dopasowana wysokością i szerokością do Barlow Condensed); przykładowy mod `alpine_extras` ma `ru.properties`.
+- **Pomiar wydajności:** `gradlew cpuBenchmark` (generowanie świata, siatki chunków, klatka symulacji – bez okna i GPU), `scripts/BENCHMARK.bat`; `--benchmark` zapisuje `benchmark_<data>.txt` i `.csv` (czas każdej klatki) oraz informacje o CPU/RAM.
+- Walidator danych sprawdza w paczkach i modach także czcionki (parsowanie, wymagane znaki) i dźwięki (dekodowanie, długość).
+- Testy: 24 nowe (razem 153) – `InventoryActionsTest`, `ThumbnailTest`, `SaveThumbnailIntegrationTest`, `FontAndSoundResourcesTest`, `LangConsistencyTest`.
+
+### Zmieniono
+- `Game.java` podzielony (1079 → ok. 580 linii): `GameWindow` (okno, pełny ekran), `LoadingFlow` (intro i ładowanie), `MenuScene` (tło menu), `PlayController` (rozgrywka, utrata przytomności, autozapis), `BenchmarkRunner`. Kod przeniesiony bez zmian logiki; zapis z `F5`/autozapisu/pauzy wykonuje się teraz na końcu tej samej klatki (po przechwyceniu miniatury).
+- Atlas czcionki wydzielony do `FontAtlas` (czysto AWT, rozmiar dobierany do liczby znaków; dodano `«»№×÷½↑↓←→` i cyrylicę).
+- Zasoby przeniesione: `sounds/` → `assets/summit/sounds/`, `fonts/BarlowCondensed-SemiBold.ttf` → `assets/summit/fonts/ui.ttf`, licencje czcionek → `licenses/`.
+- Zrzuty ekranu (`F12`) i wyniki `--benchmark` trafiają do katalogu danych gry (`screenshots/`, `logs/`), a nie do katalogu roboczego.
+- Ekwipunek: podpowiedź sterowania między panelami a paskiem szybkiego dostępu; przy otwartym depozycie zakładki *Wyposażenie / Depozyt* zastępują tytuł panelu (długi tytuł nachodził na zakładki).
+- HUD: nazwa miejsca w panelu parametrów mieści się między tytułem a aklimatyzacją (skracana „…” zamiast nachodzenia).
+- Stosy łączą się tylko przy tym samym ładunku i zużyciu (`Inventory.canStack`; dotyczy tylko przedmiotów z modów – przedmioty gry z ładunkiem mają `maxStack` 1).
+
+### Naprawiono
+- „Kontynuuj” po wyjściu do menu przywracał kamerę z przelotu nad menu zamiast kierunku patrzenia gracza; „Zapisz i wyjdź” z menu głównego zapisywał kierunek kamery menu.
+- Dekodowanie długich dźwięków bez potrójnego zużycia pamięci (bufor PCM bez kopiowania).
+
+### Technicznie
+- Format zapisu zgodny wstecz: `SAVE_FORMAT` 4, nowe opcjonalne pole `thumbnail` w `metadata.json`. Generator świata bez zmian (`WORLD_GEN` 3).
+- Nie uruchomiono gry na GPU ani dekodera MP3 – zob. TESTING.md (lista do ręcznego sprawdzenia).
+
 ## [0.3.3] – 2026-12-10 – Postać gracza i walidacja danych
 
 ### Dodano
@@ -50,7 +78,7 @@ Format oparty na [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersj
 - `game/ItemType.java` (enum) – zastąpiony przez `game/items/ItemType`; stary format zapisu `.properties` służy już tylko do migracji.
 
 ### Znane ograniczenia
-Zob. TESTING.md i ROADMAP.md (m.in. brak miniatury zapisu, czcionka i dźwięki nie przechodzą jeszcze przez ResourceManager, drag&drop/filtry ekwipunku dostępne w API, jeszcze nie w UI).
+Zob. TESTING.md i ROADMAP.md (m.in. brak miniatury zapisu, czcionka i dźwięki nie przechodzą jeszcze przez ResourceManager, drag&drop/filtry ekwipunku dostępne w API, jeszcze nie w UI) – uzupełnione w 0.3.4.
 
 ## [0.3.1] – 2026-12-10 – Survival & Equipment
 

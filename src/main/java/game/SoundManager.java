@@ -1,7 +1,9 @@
 package game;
 
+import game.resources.ResourceManager;
+import game.util.ResourceId;
+
 import javax.sound.sampled.*;
-import java.net.URL;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
@@ -9,6 +11,9 @@ import java.util.Random;
 /**
  * Dodatkowy system audio dla SUMMIT: Beyond Limits.
  * Dekodowanie MP3 zapewnia MP3SPI dodane jako zaleznosc Gradle.
+ * <p>0.3.4: pliki przez {@link ResourceManager} ({@code summit:sounds/...}) - paczka zasobow moze podmienic dzwiek
+ * (MP3 albo WAV pod ta sama nazwa). Plik z paczki, ktory sie nie dekoduje albo jest za dlugi, jest odrzucany
+ * z wpisem w diagnostyce i zastapiony dzwiekiem gry.
  */
 public final class SoundManager implements AutoCloseable {
 
@@ -22,38 +27,133 @@ public final class SoundManager implements AutoCloseable {
     private float ambientGain = 1f;          // dodatkowe wyciszenie/narastanie ambientu (intro, ladowanie)
     private boolean closed;
 
-    private Clip load(String path) {
-        if (closed) return null;
-        try {
-            URL resource = getClass().getResource("/sounds/" + path);
-            if (resource == null) {
-                System.err.println("[Audio] Brak zasobu: /sounds/" + path);
-                return null;
-            }
+    /** Limit zdekodowanego dzwieku (PCM) z paczki zasobow/moda - ochrona przed "bomba dekompresyjna". */
+    public static final long MAX_PCM_BYTES = 64L * 1024 * 1024;
 
-            try (AudioInputStream encoded = AudioSystem.getAudioInputStream(resource)) {
-                AudioFormat source = encoded.getFormat();
-                AudioFormat pcm = new AudioFormat(
-                    AudioFormat.Encoding.PCM_SIGNED,
-                    source.getSampleRate(),
-                    16,
-                    source.getChannels(),
-                    source.getChannels() * 2,
-                    source.getSampleRate(),
-                    false
-                );
+    /** Identyfikator zasobu dzwieku: "ambient/x.mp3" -> summit:sounds/ambient/x.mp3. */
+    public static ResourceId soundId(String path) {
+        return ResourceId.of("summit", "sounds/" + path);
+    }
 
-                try (AudioInputStream decoded = AudioSystem.getAudioInputStream(pcm, encoded)) {
-                    Clip clip = AudioSystem.getClip();
-                    clip.open(decoded);
-                    applyVolume(clip, path);
-                    return clip;
+    /** Zdekodowany dzwiek (PCM 16 bit) - bez urzadzenia audio, testowalne. */
+    public static final class Pcm {
+        public final AudioFormat format;
+        /** Probki PCM; wazne sa pierwsze {@link #length} bajtow (bufor moze byc wiekszy - bez kopiowania). */
+        public final byte[] data;
+        public final int length;
+        Pcm(AudioFormat f, byte[] d, int len) { format = f; data = d; length = len; }
+        public float seconds() { return length / (float) format.getFrameSize() / format.getFrameRate(); }
+    }
+
+    /** Dekoduje MP3/WAV z bajtow do PCM 16 bit. {@code maxPcm} &lt;= 0 = bez limitu. Rzuca wyjatek z opisem przy bledzie. */
+    public static Pcm decode(byte[] bytes, long maxPcm) throws Exception {
+        if (bytes == null || bytes.length == 0) throw new IllegalArgumentException("pusty plik");
+        try (AudioInputStream encoded = AudioSystem.getAudioInputStream(new java.io.BufferedInputStream(new java.io.ByteArrayInputStream(bytes)))) {
+            AudioFormat source = encoded.getFormat();
+            AudioFormat pcm = new AudioFormat(AudioFormat.Encoding.PCM_SIGNED, source.getSampleRate(), 16,
+                    source.getChannels(), source.getChannels() * 2, source.getSampleRate(), false);
+            try (AudioInputStream decoded = AudioSystem.getAudioInputStream(pcm, encoded)) {
+                // bufor od razu w przyblizonym rozmiarze (MP3 ok. 6-7x mniejszy niz PCM), bez kopii na koncu -
+                // dlugie nagrania (np. zamiec ~130 MB PCM) nie potrajaja zuzycia pamieci przy dekodowaniu
+                long guess = Math.max(1 << 16, Math.min((long) bytes.length * 7L, 256L << 20));
+                if (maxPcm > 0) guess = Math.min(guess, maxPcm + (1 << 16));
+                byte[] buf = new byte[(int) guess];
+                int len = 0, n;
+                while (true) {
+                    if (buf.length - len < (1 << 15)) {            // read() czyta tylko cale ramki - zawsze zostaw zapas
+                        long grow = Math.min((long) buf.length * 3 / 2 + (1 << 16), Integer.MAX_VALUE - 16);
+                        if (grow <= buf.length) throw new IllegalArgumentException("dzwiek za dlugi");
+                        buf = java.util.Arrays.copyOf(buf, (int) grow);
+                    }
+                    n = decoded.read(buf, len, buf.length - len);
+                    if (n <= 0) break;
+                    len += n;
+                    if (maxPcm > 0 && len > maxPcm) throw new IllegalArgumentException("po zdekodowaniu ponad " + (maxPcm >> 20) + " MB PCM (za dlugi)");
                 }
+                if (len == 0) throw new IllegalArgumentException("brak probek audio");
+                return new Pcm(pcm, buf, len);
             }
+        }
+    }
+
+    /**
+     * Wybiera plik dzwieku wg priorytetow ResourceManager i dekoduje go. Plik z paczki/moda, ktory sie nie dekoduje
+     * albo przekracza {@link #MAX_PCM_BYTES}, jest odrzucany (wpis w diagnostyce) i zastepowany dzwiekiem gry.
+     * {@code srcOut[0]} = zrodlo ("pack:..", "base"...). Null, gdy brak dzwieku. Bez urzadzenia audio - testowalne.
+     */
+    public static Pcm resolve(String path, String[] srcOut) {
+        ResourceId id = soundId(path);
+        if (id == null) { Log.warn("[Audio] Niepoprawna sciezka dzwieku: " + path); return null; }
+        String[] src = new String[1];
+        byte[] bytes = ResourceManager.load(id, src);
+        if ((bytes == null || "base".equals(src[0])) && path.endsWith(".mp3")) {
+            // paczka moze dostarczyc WAV pod ta sama nazwa (np. sounds/ambient/snow_fall.wav zamiast .mp3)
+            ResourceId wav = soundId(path.substring(0, path.length() - 4) + ".wav");
+            String[] wsrc = new String[1];
+            byte[] w = wav == null ? null : ResourceManager.load(wav, wsrc);
+            if (w != null && !"base".equals(wsrc[0])) { bytes = w; src[0] = wsrc[0]; id = wav; }
+        }
+        if (bytes == null) return null;
+        if (!"base".equals(src[0])) {
+            try {
+                Pcm p = decode(bytes, MAX_PCM_BYTES);
+                if (srcOut != null) srcOut[0] = src[0];
+                return p;
+            } catch (Exception e) {
+                ResourceManager.report("Dzwiek " + id + " (" + src[0] + ") odrzucony: " + e.getMessage() + " - uzyto dzwieku gry");
+                id = soundId(path);
+                bytes = ResourceManager.loadBase(id);
+                if (bytes == null) return null;
+            }
+        }
+        try {
+            Pcm p = decode(bytes, 0);
+            if (srcOut != null) srcOut[0] = "base";
+            return p;
         } catch (Exception e) {
-            System.err.println("[Audio] Nie mozna zaladowac " + path + ": " + e.getMessage());
+            Log.warn("[Audio] Nie mozna zdekodowac " + id + ": " + e.getMessage());
             return null;
         }
+    }
+
+    private Clip load(String path) {
+        if (closed) return null;
+        Pcm pcm = resolve(path, null);
+        if (pcm == null) {
+            if (!path.equals("ambient/avalanche.mp3")) Log.warn("[Audio] Brak dzwieku: " + path);
+            return null;
+        }
+        try {
+            Clip clip = AudioSystem.getClip();
+            clip.open(pcm.format, pcm.data, 0, pcm.length);
+            applyVolume(clip, path);
+            return clip;
+        } catch (Exception e) {
+            Log.warn("[Audio] Nie mozna otworzyc klipu " + path + ": " + e.getMessage());
+            return null;
+        }
+    }
+
+    private int resourceGeneration = ResourceManager.generation();
+
+    /**
+     * Wywolywac raz na klatke (watek gry): po zmianie paczek zasobow/modow zwalnia zdekodowane klipy i wznawia
+     * biezacy ambient i oddech - juz z nowych plikow (0.3.4).
+     */
+    public void syncResources() {
+        int g = ResourceManager.generation();
+        if (g == resourceGeneration || closed) return;
+        resourceGeneration = g;
+        String amb = currentAmbient, breath = currentBreathing;
+        synchronized (clips) {
+            for (Clip c : clips.values()) if (c != null) { c.stop(); c.close(); }
+            clips.clear();
+        }
+        currentAmbient = null;
+        currentBreathing = null;
+        if (amb != null) startAmbient(amb);
+        if (breath != null) { currentBreathing = breath; loop(breath); }
+        Log.info("[Audio] Zasoby zmienione - dzwieki wczytane ponownie");
     }
 
     /**
@@ -64,8 +164,13 @@ public final class SoundManager implements AutoCloseable {
         synchronized (clips) {
             if (clips.containsKey(path)) return clips.get(path);
         }
+        int gen = ResourceManager.generation();
         Clip c = load(path);
         synchronized (clips) {
+            if (gen != ResourceManager.generation()) {   // w trakcie dekodowania zmieniono paczki - klip nieaktualny
+                if (c != null) c.close();
+                return null;
+            }
             if (clips.containsKey(path)) {          // ktos byl szybszy
                 if (c != null) c.close();
                 return clips.get(path);

@@ -11,6 +11,7 @@ public class SoftUi extends Ui {
     final Graphics2D g;
     final int W, H;
     final Font base;
+    final Font fallback;          // cyrylica itp. - jak w atlasie gry (FontAtlas.matchFallback)
     final float ratio;
     static final Map<Texture, BufferedImage> images = new IdentityHashMap<>();
 
@@ -21,9 +22,15 @@ public class SoftUi extends Ui {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
-        base = Ui.loadFont();
-        FontMetrics fm = g.getFontMetrics(base);
+        game.resources.UiFonts.Loaded fonts = game.resources.UiFonts.load(44f * Ui.FONT_SCALE);
+        base = fonts.primary;
+        fallback = FontAtlas.matchFallback(fonts.primary, fonts.fallback, g, new float[2]);
         ratio = Ui.FONT_SCALE;
+        Texture.previewSink = (t, d) -> {                 // tekstury z ResourceManager / miniatur -> obrazy Java2D
+            BufferedImage bi = new BufferedImage(d.width(), d.height(), BufferedImage.TYPE_INT_ARGB);
+            bi.setRGB(0, 0, d.width(), d.height(), d.argb(), 0, d.width());
+            images.put(t, bi);
+        };
     }
 
     @Override public float vw() { return W; }
@@ -60,16 +67,27 @@ public class SoftUi extends Ui {
 
     private Font font(float size) { return base.deriveFont(size * ratio); }
 
+    private Font fontFor(char c, float size) {
+        return base.canDisplay(c) || !fallback.canDisplay(c) ? font(size) : fallback.deriveFont(fallback.getSize2D() / base.getSize2D() * size * ratio);
+    }
+
     @Override public float textWidth(String s, float size) {
-        return (float) font(size).getStringBounds(s, g.getFontRenderContext()).getWidth();
+        float w = 0f;
+        for (int i = 0; i < s.length(); i++) w += g.getFontMetrics(fontFor(s.charAt(i), size)).charWidth(s.charAt(i));
+        return w;
     }
 
     @Override public void textSpaced(String s, float x, float y, float size, int color, float spacing) {
         col(color);
-        g.setFont(font(size));
-        FontMetrics fm = g.getFontMetrics();
-        // (x, y) = lewy gorny rog pola tekstu
-        g.drawString(s, x, y + fm.getAscent());
+        float asc = g.getFontMetrics(font(size)).getAscent();
+        float cx = x;
+        for (int i = 0; i < s.length(); i++) {             // znak po znaku: czcionka glowna albo zapasowa (wspolna linia bazowa)
+            char c = s.charAt(i);
+            Font f = fontFor(c, size);
+            g.setFont(f);
+            g.drawString(String.valueOf(c), cx, y + asc);
+            cx += g.getFontMetrics(f).charWidth(c) + spacing;
+        }
     }
 
     @Override public void text(String s, float x, float y, float size, int color) { textSpaced(s, x, y, size, color, 0f); }

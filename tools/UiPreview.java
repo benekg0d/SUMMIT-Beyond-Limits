@@ -1,85 +1,112 @@
 package game;
 
-import java.awt.image.BufferedImage;
-import java.io.File;
-import java.lang.reflect.*;
-import java.util.*;
-import javax.imageio.ImageIO;
+import game.save.SaveStore;
+import game.save.Thumbnail;
 
+import javax.imageio.ImageIO;
+import java.awt.Color;
+import java.io.File;
+
+/**
+ * Programowy podglad interfejsu do PNG bez OpenGL (Java2D, {@link SoftUi}) - tylko narzedzie deweloperskie.
+ * Kompilacja razem z klasami gry i atrapa LWJGL; uruchomienie:
+ * {@code java -Dsummit.home=TMP -cp ... game.UiPreview KATALOG_WYJSCIA [szer] [wys]}.
+ * <p>0.3.4: ekwipunek (przeciaganie, przyciski dzielenia/sortowania, liczniki zakladek) po polsku i rosyjsku,
+ * lista zapisow z miniatura, HUD po rosyjsku (cyrylica z czcionki zapasowej).
+ */
 public class UiPreview {
+
+    static SoftUi canvas(int w, int h) {
+        SoftUi ui = new SoftUi(w, h);
+        ui.g.setColor(new Color(60, 80, 100));
+        ui.g.fillRect(0, 0, w, h);
+        return ui;
+    }
+
+    /** Syntetyczna "klatka" do miniatury: niebo, sylwetka gor, snieg (RGBA od dolu jak glReadPixels). */
+    static byte[] fakeFrame(int w, int h) {
+        byte[] b = new byte[w * h * 4];
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int top = h - 1 - y;                         // wiersz od gory
+                double ridge = h * (0.45 + 0.18 * Math.sin(x * 0.011) + 0.08 * Math.sin(x * 0.037 + 1.3) - 0.25 * Math.exp(-Math.pow((x - w * 0.62) / (w * 0.08), 2)));
+                int r, g, bl;
+                if (top < ridge) { double t = top / ridge; r = (int) (60 + 90 * t); g = (int) (110 + 90 * t); bl = (int) (190 + 50 * t); }
+                else { double t = (top - ridge) / Math.max(1, h - ridge); r = (int) (235 - 70 * t); g = (int) (240 - 60 * t); bl = (int) (250 - 40 * t); }
+                int i = (y * w + x) * 4;
+                b[i] = (byte) r; b[i + 1] = (byte) g; b[i + 2] = (byte) bl; b[i + 3] = (byte) 255;
+            }
+        }
+        return b;
+    }
+
     public static void main(String[] a) throws Exception {
-        Lang.load("pl");
-        long seed = 42;
-        int W = a.length > 0 ? Integer.parseInt(a[0]) : 1280, H = a.length > 1 ? Integer.parseInt(a[1]) : 720;
+        File outDir = new File(a.length > 0 ? a[0] : "ui_preview");
+        outDir.mkdirs();
+        int W = a.length > 1 ? Integer.parseInt(a[1]) : 1280, H = a.length > 2 ? Integer.parseInt(a[2]) : 720;
+        game.util.GameDirs.ensure();
+        game.modding.Bootstrap.init(false);
         Settings st = new Settings();
-        Session s = new Session(seed, st, Float.NaN, Float.NaN);
-        EverestRegion r = s.world.getGenerator().region();
+        Session s = new Session(42L, st, Float.NaN, Float.NaN);
         Weather w = s.weather;
         Camera cam = new Camera();
-        SoftUi ui = new SoftUi(W, H);
-
-        // ikony PNG -> fikcyjne tekstury
-        Field ft = ItemIcons.class.getDeclaredField("TEX"); ft.setAccessible(true);
-        Field ff = ItemIcons.class.getDeclaredField("FILES"); ff.setAccessible(true);
-        @SuppressWarnings("unchecked") Map<ItemType, Texture> tex = (Map<ItemType, Texture>) ft.get(null);
-        @SuppressWarnings("unchecked") Map<ItemType, String> files = (Map<ItemType, String>) ff.get(null);
-        Constructor<Texture> tc = Texture.class.getDeclaredConstructor(int.class, int.class, int.class);
-        tc.setAccessible(true);
-        for (Map.Entry<ItemType, String> e : files.entrySet()) {
-            File f = new File("w2/SUMMIT Beyond Limits/src/main/resources/game/icons/" + e.getValue() + ".png");
-            BufferedImage bi = ImageIO.read(f);
-            Texture t = tc.newInstance(1, bi.getWidth(), bi.getHeight());
-            tex.put(e.getKey(), t);
-            SoftUi.images.put(t, bi);
-        }
-
-        Field fu = UiAssets.class.getDeclaredField("TEX"); fu.setAccessible(true);
-        @SuppressWarnings("unchecked") Map<String, Texture> utex = (Map<String, Texture>) fu.get(null);
-        for (String n : new String[]{"stat_condition", "stat_temp", "stat_oxygen", "stat_hydration", "stat_hunger", "stat_stamina"}) {
-            BufferedImage bi = ImageIO.read(new File("w2/SUMMIT Beyond Limits/src/main/resources/game/ui/" + n + ".png"));
-            Texture t = tc.newInstance(1, bi.getWidth(), bi.getHeight());
-            utex.put(n, t);
-            SoftUi.images.put(t, bi);
-        }
-        // pozycja: miedzy Dingboche a Lobuche, na szlaku
-        int n = r.sampleCount();
-        int idx = (int) (n * 0.55f);
-        s.player.teleport(s.world, r.sampleX(idx), r.sampleZ(idx));
         Input in = new Input(1L);
-        for (int i = 0; i < 20; i++) { s.player.update(1f / 30f, in, cam, s.world, w, s.vitals); s.exp.update(1f / 30f, s, w); }
-        s.vitals.load(78f, 66f, 36.1f, 52f, 1500f, 0.4f, 5, 3, 70f);
-        s.vitals.loadSickness(4700f, 22f);
-        s.exp.quick[0] = ItemType.WATER_BOTTLE;
-        for (int i = 0; i < s.trail.size(); i++) {}
-        Hud hud = new Hud();
-        Runnable toasts = () -> {
-        hud.toast(Hud.Kind.SUCCESS, "Misja ukończona", "Dostarczono zaopatrzenie do obozu C1.");
-        hud.toast(Hud.Kind.WARN, "Załamanie pogody", "Silny wiatr i opady śniegu za 15 min.");
-        hud.toast(Hud.Kind.ERROR, "Ostrzeżenie: choroba wysokościowa", "Spada poziom tlenu. Zejdź na niższą wysokość!");
-        hud.toast(Hud.Kind.INFO, "Nowy cel misji", "Dotrzyj do obozu C2 (6400 m).");
-        };
         cam.setAngles(35f, 0f);
-        for (int i = 0; i < 30; i++) hud.draw(new SoftUi(W, H), s, cam, st, 0.5f, null);   // historia wysokosci i tempo
-        ui.g.setColor(new java.awt.Color(60, 80, 100)); ui.g.fillRect(0, 0, W, H);
-        toasts.run();
-        hud.draw(ui, s, cam, st, 0.016f, null);
-        ImageIO.write(ui.img, "png", new File("/home/claude/mock/preview_hud_" + W + ".png"));
 
-        SoftUi ui2 = new SoftUi(W, H);
-        ui2.g.setColor(new java.awt.Color(60, 80, 100)); ui2.g.fillRect(0, 0, W, H);
-        hud.draw(ui2, s, cam, st, 0f, null);
-        InventoryScreen inv = new InventoryScreen();
-        inv.reset();
-        inv.update(0.016f, in, 300f, 300f, W, H, s, w);
-        inv.draw(ui2, s, w, 300f, 300f);
-        ImageIO.write(ui2.img, "png", new File("/home/claude/mock/preview_inv_" + W + ".png"));
+        // depozyt w Lukli (strefa obozu) + przedmioty do pokazania liczników i dzielenia
+        s.exp.pack.add(game.items.ItemType.DRIED_MEAL, 3, 0f);
+        s.exp.pack.add(game.items.ItemType.OXYGEN_BOTTLE, 1, 80f);
 
-        SoftUi ui3 = new SoftUi(W, H);
-        ui3.g.setColor(new java.awt.Color(60, 80, 100)); ui3.g.fillRect(0, 0, W, H);
-        MapScreen map = new MapScreen();
-        map.open();
-        map.draw(ui3, s, 35f, 300f, 300f);
-        ImageIO.write(ui3.img, "png", new File("/home/claude/mock/preview_map_" + W + ".png"));
-        System.out.println("OK");
+        for (String lang : new String[]{"pl", "ru"}) {
+            Lang.load(lang);
+            InventoryScreen inv = new InventoryScreen();
+            inv.reset();
+            inv.setDepotTab(false);
+            float mx = 0, my = 0;
+            inv.update(0.016f, in, mx, my, W, H, s, w);       // uklad
+            // zaznacz batony (dzielenie) i pokaz przeciaganie czekolady na pasek szybkiego dostepu
+            int bars = -1, choc = -1;
+            for (int i = 0; i < s.exp.pack.size(); i++) {
+                Stack x = s.exp.pack.get(i);
+                if (x != null && x.type == game.items.ItemType.ENERGY_BAR) bars = i;
+                if (x != null && x.type == game.items.ItemType.CHOCOLATE) choc = i;
+            }
+            java.lang.reflect.Field fz = InventoryScreen.class.getDeclaredField("selZone"); fz.setAccessible(true);
+            java.lang.reflect.Field fi = InventoryScreen.class.getDeclaredField("selIdx"); fi.setAccessible(true);
+            fz.set(inv, InventoryActions.Zone.PACK);
+            fi.set(inv, bars);
+            inv.previewDrag(InventoryActions.Zone.PACK, choc);
+            java.lang.reflect.Field fq = InventoryScreen.class.getDeclaredField("quickR"); fq.setAccessible(true);
+            float[][] qr = (float[][]) fq.get(inv);
+            float dx = qr[2][0] + qr[2][2] * 0.6f, dy = qr[2][1] + qr[2][3] * 0.5f;
+            SoftUi ui = canvas(W, H);
+            inv.draw(ui, s, w, dx, dy);
+            ImageIO.write(ui.img, "png", new File(outDir, "inventory_" + lang + "_" + W + ".png"));
+
+            SoftUi hudUi = canvas(W, H);
+            Hud hud = new Hud();
+            hud.toast(Hud.Kind.INFO, Lang.t("toast.autosave"), "");
+            hud.draw(hudUi, s, cam, st, 0.016f, null);
+            ImageIO.write(hudUi.img, "png", new File(outDir, "hud_" + lang + "_" + W + ".png"));
+        }
+
+        // lista zapisow z miniatura
+        Lang.load("pl");
+        s.thumbnail = Thumbnail.downscale(fakeFrame(1280, 720), 1280, 720, Thumbnail.W, Thumbnail.H);
+        s.saveName = "Wyprawa na Lhotse";
+        if (!SaveGame.save(s, cam)) throw new IllegalStateException("zapis nieudany");
+        Menu menu = new Menu(st, new Assets());
+        menu.setViewport(W, H);
+        menu.show(Menu.Screen.MAIN, false);
+        java.lang.reflect.Method goTo = Menu.class.getDeclaredMethod("goTo", Menu.Screen.class); goTo.setAccessible(true);
+        java.lang.reflect.Method refresh = Menu.class.getDeclaredMethod("refreshSaves"); refresh.setAccessible(true);
+        refresh.invoke(menu);
+        goTo.invoke(menu, Menu.Screen.SAVES);
+        SoftUi mui = canvas(W, H);
+        for (int i = 0; i < 40; i++) menu.update(0.05f, in, -1f, -1f);
+        menu.draw(mui);
+        ImageIO.write(mui.img, "png", new File(outDir, "saves_" + W + ".png"));
+        System.out.println("Zapisy: " + SaveStore.list().size() + ", miniatura: " + SaveStore.list().get(0).hasThumbnail);
+        System.out.println("OK -> " + outDir.getAbsolutePath());
     }
 }

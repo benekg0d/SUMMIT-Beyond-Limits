@@ -40,9 +40,30 @@ public final class Texture {
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-            return new Texture(id, w, h);
+            Texture t = new Texture(id, w, h);
+            if (previewSink != null) previewSink.accept(t, this);
+            return t;
         }
+
+        /** Piksele ARGB (tylko podglad programowy UI). */
+        public int[] argb() {
+            int[] out = new int[w * h];
+            for (int i = 0; i < out.length; i++) {
+                int r = pixels.get(i * 4) & 0xFF, g = pixels.get(i * 4 + 1) & 0xFF, b = pixels.get(i * 4 + 2) & 0xFF, a = pixels.get(i * 4 + 3) & 0xFF;
+                out[i] = a << 24 | r << 16 | g << 8 | b;
+            }
+            return out;
+        }
+
+        public int width() { return w; }
+        public int height() { return h; }
     }
+
+    /**
+     * Tylko narzedzia (tools/UiPreview): odbiorca kazdej wyslanej tekstury, by programowy renderer UI mogl ja narysowac.
+     * W grze zawsze null.
+     */
+    static java.util.function.BiConsumer<Texture, Decoded> previewSink;
 
     private int id;
     private final int width, height;

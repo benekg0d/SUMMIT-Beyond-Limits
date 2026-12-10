@@ -17,7 +17,8 @@ import java.util.Locale;
 /**
  * Sprawdzenie zawartosci katalogu {@code assets/} paczki zasobow albo moda (0.3.3) - bez OpenGL, tylko odczyt plikow.
  * Wykrywa pliki, ktorych gra nie uzyje (zla nazwa, dowiazanie symboliczne, zla przestrzen nazw), pliki ponad limity
- * {@link ResourceManager} i uszkodzone obrazy. Uzywane przez walidator danych; w grze te same pliki sa odrzucane
+ * {@link ResourceManager}, uszkodzone obrazy, a od 0.3.4 takze czcionki (TTF/OTF, wymagane znaki) i dzwieki (MP3/WAV,
+ * dekodowanie, limit dlugosci). Uzywane przez walidator danych; w grze te same pliki sa odrzucane
  * leniwie (przy pierwszym uzyciu), z powrotem do zasobu bazowego.
  * <p>
  * Uklad paczki: {@code assets/<przestrzen>/<sciezka>}. Uklad moda: {@code assets/<sciezka>} (przestrzen = id moda).
@@ -102,9 +103,45 @@ public final class AssetValidator {
                 return;
             }
         }
+        String lower = id.path.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".ttf") || lower.endsWith(".otf")) {
+            String required = id.equals(UiFonts.PRIMARY) ? UiFonts.REQUIRED : id.equals(UiFonts.FALLBACK) ? UiFonts.FALLBACK_REQUIRED : "";
+            try {
+                UiFonts.parse(SafeFiles.readLimited(f, limit), required, 20f);
+            } catch (Exception e) {
+                out.add(Diagnostic.error(Diagnostic.Category.RESOURCE_VALIDATION, src, "", "czcionka odrzucona: " + e.getMessage() + " - gra uzyje czcionki bazowej"));
+                return;
+            }
+        }
+        if (lower.endsWith(".mp3") || lower.endsWith(".wav")) {
+            if (!lower.startsWith("sounds/")) {
+                out.add(Diagnostic.warning(Diagnostic.Category.RESOURCE_VALIDATION, src, "", "dzwiek poza katalogiem sounds/ - gra go nie odtworzy"));
+            } else {
+                try {
+                    game.SoundManager.decode(SafeFiles.readLimited(f, limit), game.SoundManager.MAX_PCM_BYTES);
+                } catch (Exception e) {
+                    out.add(Diagnostic.error(Diagnostic.Category.RESOURCE_VALIDATION, src, "", "dzwiek odrzucony: " + e.getMessage() + " - gra uzyje dzwieku bazowego"));
+                    return;
+                }
+            }
+        }
         if (overrides && fixedNs == null && "summit".equals(id.namespace) && !id.path.startsWith("data/")
-                && ResourceManager.class.getResource("/assets/" + id.namespace + "/" + id.path) == null)
+                && !overridesBase(id))
             out.add(Diagnostic.info(Diagnostic.Category.RESOURCE_VALIDATION, src, "", "nie nadpisuje zadnego zasobu gry (" + id + ")"));
+    }
+
+    /** Dzwieki, ktore gra odtwarza, jesli istnieja, choc nie ma ich w zasobach bazowych. */
+    public static final java.util.Set<String> OPTIONAL_SOUNDS = java.util.Set.of("sounds/ambient/avalanche.mp3", "sounds/ambient/avalanche.wav");
+
+    /** Czy zasob paczki podmienia zasob gry (dla .wav liczy sie tez dzwiek .mp3 o tej samej nazwie). */
+    static boolean overridesBase(ResourceId id) {
+        if (ResourceManager.class.getResource("/assets/" + id.namespace + "/" + id.path) != null) return true;
+        if (OPTIONAL_SOUNDS.contains(id.path)) return true;
+        if (id.path.endsWith(".wav")) {
+            String mp3 = id.path.substring(0, id.path.length() - 4) + ".mp3";
+            return ResourceManager.class.getResource("/assets/" + id.namespace + "/" + mp3) != null;
+        }
+        return false;
     }
 
     private static String rel(Path base, Path f) {

@@ -14,6 +14,8 @@ public class Session {
     public final DroppedItems dropped = new DroppedItems();   // przedmioty upuszczone w terenie (0.3.2)
     /** Identyfikator slotu zapisu (null = jeszcze nie zapisywano), nazwa i data utworzenia wyprawy. */
     public String saveId, saveName, createdAt;
+    /** Ostatnia klatka sceny do miniatury zapisu (0.3.4; null = brak). Tablica nie jest modyfikowana po utworzeniu. */
+    public volatile game.save.Thumbnail.Image thumbnail;
     public final Expedition exp;                              // plecak, wyposazenie, obozy, liny (0.3.1)
     public final float baseX, baseZ;                         // Lukla: punkt startu gry
     /** Ostatni odwiedzony oboz/wioska: tu budzi sie gracz po utracie przytomnosci (0.3.0). */

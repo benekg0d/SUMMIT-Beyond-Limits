@@ -1,13 +1,10 @@
 package game;
 
+import game.resources.ResourceManager;
+import game.resources.UiFonts;
 import org.lwjgl.BufferUtils;
 
-import java.awt.Color;
 import java.awt.Font;
-import java.awt.FontMetrics;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
-import java.awt.image.BufferedImage;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.util.HashMap;
@@ -17,28 +14,19 @@ import static org.lwjgl.opengl.GL33.*;
 
 /**
  * Renderer 2D: kolorowe prostokaty, linie, luki, kola oraz tekst z atlasu czcionki
- * generowanego przez Java AWT (pelne polskie znaki). Wspolrzedne sa "wirtualne"
+ * generowanego przez Java AWT ({@link FontAtlas}: polskie znaki, cyrylica z czcionki zapasowej). Wspolrzedne sa "wirtualne"
  * (wysokosc 720 * skala uzytkownika), lewy gorny rog = (0, 0).
  */
 public class Ui {
 
     private static final int FLOATS = 8;                 // x y u v r g b a
     private static final int MAX_VERTS = 12000;
-    private static final int ATLAS_W = 1024, ATLAS_H = 512;
     private static final int FONT_PX = 44;
     /** Barlow Condensed ma mniejszy kadr glifow niz sans-serif - powiekszenie, by tekst miał te same proporcje. */
     public static final float FONT_SCALE = 1.12f;
-    private static final String CHARS;
-
-    static {
-        StringBuilder sb = new StringBuilder();
-        for (char c = 32; c < 127; c++) sb.append(c);
-        sb.append("ąćęłńóśźżĄĆĘŁŃÓŚŹŻ°±·•–—…");
-        CHARS = sb.toString();
-    }
 
     private static final class Glyph {
-        float u0, v0, u1, v1, w, h, advance, yOff;
+        float u0, v0, u1, v1, w, h, advance;
     }
 
     private final Map<Character, Glyph> glyphs = new HashMap<>();
@@ -78,79 +66,46 @@ public class Ui {
 
     // ------------------------------------------------------------ atlas czcionki
 
-    /** Barlow Condensed SemiBold (SIL OFL, resources/fonts); gdy brak pliku - systemowy sans-serif. */
+    private int fontGeneration = -1;          // generacja ResourceManager, z ktorej zbudowano atlas
+    private String fontInfo = "";
+
+    /**
+     * Czcionka glowna interfejsu przez ResourceManager ({@code summit:fonts/ui.ttf}, paczki zasobow moga ja podmienic;
+     * plik bez polskich znakow jest odrzucany). Uzywane tez przez podglad programowy (tools/SoftUi).
+     */
     public static Font loadFont() {
-        try (java.io.InputStream in = Ui.class.getResourceAsStream("/fonts/BarlowCondensed-SemiBold.ttf")) {
-            if (in != null) {
-                Font f = Font.createFont(Font.TRUETYPE_FONT, in).deriveFont(Font.PLAIN, FONT_PX * FONT_SCALE);
-                boolean ok = true;
-                for (int i = 0; i < CHARS.length() && ok; i++) ok = f.canDisplay(CHARS.charAt(i));
-                if (!ok) Log.warn("Barlow Condensed nie zawiera wszystkich znakow atlasu - brakujace beda zastapione");
-                return f;
-            }
-            Log.error("Brak czcionki /fonts/BarlowCondensed-SemiBold.ttf - uzywam sans-serif");
-        } catch (Exception e) {
-            Log.error("Nie mozna wczytac czcionki Barlow Condensed", e);
-        }
-        return new Font(Font.SANS_SERIF, Font.BOLD, FONT_PX);
+        return UiFonts.load(FONT_PX * FONT_SCALE).primary;
     }
 
+    /** Zrodla czcionek ostatniego atlasu, np. "ui: base, zapasowa: pack:Moja" (diagnostyka F3/log). */
+    public String fontInfo() { return fontInfo; }
+
     private void buildAtlas() {
-        BufferedImage img = new BufferedImage(ATLAS_W, ATLAS_H, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = img.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-        g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
-        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-        Font font = loadFont();
-        g.setFont(font);
-        FontMetrics fm = g.getFontMetrics();
-        ascent = fm.getAscent();
-        lineHeight = fm.getHeight();
-
-        // biale pole 4x4 w rogu - do prostokatow bez tekstury
-        g.setColor(Color.WHITE);
-        g.fillRect(0, 0, 4, 4);
-        whiteU = 2f / ATLAS_W;
-        whiteV = 2f / ATLAS_H;
-
-        int pad = 3;
-        int x = 8, y = 4;
-        int rowH = fm.getHeight() + pad * 2;
-        for (int i = 0; i < CHARS.length(); i++) {
-            char c = CHARS.charAt(i);
-            int adv = fm.charWidth(c);
-            int cellW = adv + pad * 2;
-            if (x + cellW >= ATLAS_W) {
-                x = 8;
-                y += rowH;
-            }
-            g.setColor(Color.WHITE);
-            g.drawString(String.valueOf(c), x + pad, y + pad + fm.getAscent());
+        UiFonts.Loaded fonts = UiFonts.load(FONT_PX * FONT_SCALE);
+        FontAtlas atlas = FontAtlas.build(fonts.primary, fonts.fallback, FontAtlas.DEFAULT_CHARS);
+        fontGeneration = ResourceManager.generation();
+        fontInfo = "ui: " + fonts.primarySource + ", zapasowa: " + fonts.fallbackSource;
+        Log.info("Atlas czcionki " + atlas.width + "x" + atlas.height + " (" + fontInfo + ", glifow zapasowych "
+                + atlas.fallbackGlyphs + ", brakujacych " + atlas.missingGlyphs + ")");
+        ascent = atlas.ascent;
+        lineHeight = atlas.lineHeight;
+        glyphs.clear();
+        for (Map.Entry<Character, FontAtlas.Glyph> e : atlas.glyphs.entrySet()) {
+            FontAtlas.Glyph s = e.getValue();
             Glyph gl = new Glyph();
-            gl.u0 = (float) (x + pad) / ATLAS_W;
-            gl.v0 = (float) (y + pad) / ATLAS_H;
-            gl.u1 = (float) (x + pad + adv) / ATLAS_W;
-            gl.v1 = (float) (y + pad + fm.getHeight()) / ATLAS_H;
-            gl.w = adv;
-            gl.h = fm.getHeight();
-            gl.advance = adv;
-            glyphs.put(c, gl);
-            x += cellW;
+            gl.u0 = s.u0; gl.v0 = s.v0; gl.u1 = s.u1; gl.v1 = s.v1; gl.w = s.w; gl.h = s.h; gl.advance = s.advance;
+            glyphs.put(e.getKey(), gl);
         }
-        g.dispose();
+        whiteU = 2f / atlas.width;
+        whiteV = 2f / atlas.height;
 
-        int[] pixels = new int[ATLAS_W * ATLAS_H];
-        img.getRGB(0, 0, ATLAS_W, ATLAS_H, pixels, 0, ATLAS_W);
-        ByteBuffer bb = BufferUtils.createByteBuffer(ATLAS_W * ATLAS_H * 4);
-        for (int p : pixels) {
-            int a = (p >>> 24) & 0xFF;
-            bb.put((byte) 255).put((byte) 255).put((byte) 255).put((byte) a);
-        }
-        bb.flip();
-
+        byte[] rgba = atlas.rgba();
+        ByteBuffer bb = BufferUtils.createByteBuffer(rgba.length);
+        bb.put(rgba).flip();
+        if (texture != 0) glDeleteTextures(texture);
         texture = glGenTextures();
         glBindTexture(GL_TEXTURE_2D, texture);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, ATLAS_W, ATLAS_H, 0, GL_RGBA, GL_UNSIGNED_BYTE, bb);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, atlas.width, atlas.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, bb);
         glGenerateMipmap(GL_TEXTURE_2D);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
@@ -162,6 +117,7 @@ public class Ui {
 
     /** Rozpoczyna rysowanie 2D. userScale = opcja "skala interfejsu". */
     public void begin(int fbWidth, int fbHeight, float userScale) {
+        if (shader != null && fontGeneration != ResourceManager.generation()) buildAtlas();   // zmiana paczek zasobow (0.3.4)
         fbW = fbWidth;
         fbH = fbHeight;
         scale = fbHeight / 720f * userScale;

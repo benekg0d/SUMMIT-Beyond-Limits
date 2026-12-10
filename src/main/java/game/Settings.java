@@ -22,7 +22,7 @@ public class Settings {
     public boolean showDebug = false;
 
     // --- interfejs (0.2.4)
-    public String language = "pl";           // pl | en (domyslnie polski)
+    public String language = "pl";           // pl | en | ru (domyslnie polski)
     public int autosaveMinutes = 5;          // 0 = wylaczony
     public boolean showIntro = true;         // sekwencja startowa (Esc ja pomija)
 
@@ -91,7 +91,7 @@ public class Settings {
         particleDensity = f(p, "particleDensity", particleDensity, 0f, 1.5f);
         windAnimation = Boolean.parseBoolean(p.getProperty("windAnimation", String.valueOf(windAnimation)));
         iceDetail = f(p, "iceDetail", iceDetail, 0f, 1.5f);
-        language = "en".equalsIgnoreCase(p.getProperty("language", language)) ? "en" : "pl";
+        language = Lang.normalize(p.getProperty("language", language));
         showIntro = Boolean.parseBoolean(p.getProperty("showIntro", String.valueOf(showIntro)));
         autosaveMinutes = Math.round(f(p, "autosaveMinutes", autosaveMinutes, 0f, 30f));
     }

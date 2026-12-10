@@ -581,11 +581,22 @@ public class Hud {
     /** Dolny panel: miejsce, aklimatyzacja, choroba i sila rak (reszta parametrow jest w gornym pasku). */
     private void vitals(Ui ui, float x, float y, float w, float h, Vitals v, String place) {
         panel(ui, x, y, w, h);
-        ui.text(Lang.t("hud.vitals"), x + 12f, y + 6f, 11f, DIM);
-        if (place != null) ui.textCentered(place, x + w / 2f, y + 5f, 12f, GOOD);
+        String title = Lang.t("hud.vitals");
+        ui.text(title, x + 12f, y + 6f, 11f, DIM);
         float acc = v.getAcclimatization();
         Vitals.Sickness sick = v.sickness();
         String accText = Lang.f("hud.acclimatization", Math.round(acc * 100f));
+        if (place != null) {
+            // 0.3.4: nazwa miejsca miesci sie miedzy tytulem a aklimatyzacja (dluzsze teksty, np. po rosyjsku, nachodzily)
+            float rightW = ui.textWidth(accText, 11f)
+                    + (sick != Vitals.Sickness.NONE ? 12f + ui.textWidth(Lang.enumText("sick", sick, sick.name()), 11f) : 0f);
+            float l = x + 12f + ui.textWidth(title, 11f) + 10f, r = x + w - 12f - rightW - 10f;
+            String pl = place;
+            while (pl.length() > 1 && ui.textWidth(pl, 12f) > r - l) pl = pl.substring(0, pl.length() - 1);
+            if (!pl.equals(place)) pl = pl.length() > 1 ? pl.substring(0, pl.length() - 1) + "…" : "";
+            float pw = ui.textWidth(pl, 12f);
+            if (!pl.isEmpty() && r - l > 16f) ui.textCentered(pl, Math.max(l + pw / 2f, Math.min(r - pw / 2f, x + w / 2f)), y + 5f, 12f, GOOD);
+        }
         if (sick != Vitals.Sickness.NONE) {
             int sc = sick == Vitals.Sickness.MILD ? WARN : BAD;
             float a = sick == Vitals.Sickness.MILD ? 1f : 0.65f + 0.35f * (float) Math.sin(time * 6f);

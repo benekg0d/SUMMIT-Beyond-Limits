@@ -2,7 +2,7 @@
 
 Symulator wspinaczki wysokogórskiej w stylu low poly. Zaczynasz w obozie bazowym wśród himalajskich dolin i próbujesz dotrzeć jak najwyżej – pilnując tlenu, temperatury ciała, wody, jedzenia i pogody.
 
-Wersja: **0.3.2** – *Core Architecture & Modding Update* (zob. [CHANGELOG.md](docs/CHANGELOG.md)).
+Wersja: **0.3.3** – *Postać gracza i walidacja danych* (zob. [CHANGELOG.md](docs/CHANGELOG.md)).
 
 ## Wymagania
 - JDK 17 lub nowszy

@@ -55,6 +55,7 @@ public class Game {
     private float exposureTimer;
     private float buriedTimer;
     private final CameraEffects fx = new CameraEffects();
+    private final PlayerModel playerModel = new PlayerModel();       // postac gracza w widoku FPS (0.3.3)
     private final CameraEffects menuFx = new CameraEffects();
     private final Atmosphere atm = new Atmosphere();
 
@@ -609,6 +610,8 @@ public class Game {
         camera.setAngles(s.startYaw, s.startPitch);
         camera.setBaseFov(settings.fov);
         camera.setPosition(s.player.getX(), s.player.getEyeY(), s.player.getZ());
+        playerModel.reset();
+        playerModel.update(0f, s.player, camera, s.exp);
         fx.reset();
         hud.clearToasts();
         collapseT = -1f;
@@ -704,6 +707,7 @@ public class Game {
         }
         s.world.update(p.getX(), p.getZ());
         camera.setPosition(p.getX(), p.getEyeY(), p.getZ());
+        playerModel.update(dt, p, camera, s.exp);          // postac gracza (0.3.3)
 
         // lawiny (0.2.1): F6 wymusza lawine (test)
         if (input.wasPressed(GLFW_KEY_F6) && !avalanches.forceSpawn(s.world, p.getX(), p.getY(), p.getZ())) {
@@ -864,7 +868,7 @@ public class Game {
         Session s = session;
         float alt = s.player.getAltitudeMeters();
         atm.compute(s.weather, alt);
-        renderer.render(s.world, camera, atm, s.weather, fx, time, fade, particles);
+        renderer.render(s.world, camera, atm, s.weather, fx, time, fade, particles, benchmark ? null : playerModel);
 
         ui.begin(width, height, settings.uiScale);
         float hudDt = state == State.PLAYING ? dt : 0f;

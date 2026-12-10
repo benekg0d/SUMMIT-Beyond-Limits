@@ -1,4 +1,4 @@
-# Architektura 0.3.2
+# Architektura 0.3.3
 
 Pakiet `game` (rozgrywka, UI, render) pozostaje; logika danych wydzielona stopniowo (tylko tam, gdzie było to uzasadnione):
 
@@ -9,6 +9,7 @@ Pakiet `game` (rozgrywka, UI, render) pozostaje; logika danych wydzielona stopni
 | `game.resources` | `ResourceManager` (kolejność wyszukiwania, limity, cache tekstur) |
 | `game.save` | `SaveStore` (katalogi zapisów, staging, sumy, kopie, odzyskiwanie) |
 | `game.modding` | `ModManager`, `ModInfo`, `ResourcePacks`, `Bootstrap` |
+| `game.validation` | `DataValidator` (walidacja danych bez okna i GL, zadanie `validateGameData`), `ValidationReport` |
 
 ## Przepływ startu
 `Main` → `GameDirs.ensure()` → `Bootstrap.init(safeMode)`: skan modów/paczek → `ItemRegistry.reload(źródła)` → `ResourceManager.configure(...)`. Zmiana modów/paczek w menu wywołuje `Bootstrap.apply()` bez restartu.
@@ -21,6 +22,9 @@ Pakiet `game` (rozgrywka, UI, render) pozostaje; logika danych wydzielona stopni
 
 ## Zasoby
 `ItemIcons`, `UiAssets` pobierają tekstury przez `ResourceManager`. Tekstury GL są tworzone/zwalniane wyłącznie w wątku GL (zwalnianie leniwe po `reload()`).
+
+## Postać gracza (0.3.3)
+`PlayerModel` (czysto CPU) liczy pozę z `Player` i `Camera` (stawy w układzie ciała: bok / góra / przód) i zapisuje prostopadłościany części ciała do `MeshBuilder` w układzie świata. `Renderer` co klatkę czyści własny `MeshBuilder`, buduje model **bez głowy** (kamera FPS jest w oczach) i wysyła go do `DynamicMesh` (`GL_STREAM_DRAW`); rysowanie tym samym shaderem `block` po chunkach. Ciało jest odsunięte 0,10–0,16 m za oczy (więcej przy patrzeniu w dół), tak by żaden wierzchołek nie znalazł się bliżej oka niż 0,14 m (płaszczyzna near = 0,1 m). Brak alokacji w `update`/`build`/`upload` w stanie ustalonym. Menu i benchmark rysują świat bez postaci.
 
 ## Decyzje
 - Własny JSON zamiast biblioteki: brak nowej zależności i pełna kontrola limitów (głębokość 48, 16 M znaków, odrzucanie duplikatów kluczy i NaN).

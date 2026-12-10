@@ -3,7 +3,7 @@ plugins {
     id 'application'
 }
 
-version = '0.3.2'
+version = '0.3.3'
 
 def lwjglVersion = "3.3.4"
 def lwjglNatives = "natives-windows"

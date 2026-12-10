@@ -2,6 +2,27 @@
 
 Format oparty na [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersjonowanie [SemVer](https://semver.org/lang/pl/).
 
+## [0.3.3] – 2026-12-10 – Postać gracza i walidacja danych
+
+### Dodano
+- **Model postaci gracza** (`PlayerModel`): głowa, korpus (miednica + tułów), ręce (ramię, przedramię, dłoń), nogi (udo, podudzie) i stopy w stylu low poly. Widok pozostaje FPS – postać jest rysowana bez głowy; patrząc w dół widać tułów, ręce, nogi i buty.
+- **Animacja postaci** zsynchronizowana z bujaniem kamery: marsz i bieg (naprzemienne nogi i ręce), wspinaczka (sięganie rękami w górę), zabezpieczenie `Ctrl` (przysiad), lot i poślizg. Przejścia między pozami są wygładzane.
+- **Strój z ekwipunku:** kolory kurtki, rękawic, butów, kasku i plecaka z noszonych przedmiotów (`color` w JSON); raki pod butami, gdy są założone.
+- **Walidacja danych:** spójne komunikaty `[POZIOM] [KATEGORIA] źródło: pole: przyczyna` dla przedmiotów, modów i paczek zasobów; zadanie `./gradlew validateGameData` (raport `build/reports/data-validation/report.txt` i `.json`, kod ≠ 0 przy błędach, podpięte pod `check`).
+
+### Zmieniono
+- Ścisła kontrola typów i `schemaVersion` w przedmiotach, `mod.json` i `pack.json`; nieznane pola dają ostrzeżenie.
+- Mod zależny od moda wyłączonego (konflikt, cykl, błąd) jest również wyłączany, z opisem przyczyny; wzajemne konflikty nie zależą od kolejności ładowania.
+- Dokumentacja przeniesiona do `docs/`, skrypty do `scripts/`; dodano `LICENSE`.
+
+### Naprawiono
+- `pack.json` lub `assets/` paczki zasobów będące dowiązaniem symbolicznym pozwalały czytać pliki spoza katalogu paczki.
+- Błędny typ pola tekstowego przedmiotu (np. `"category": 5`, `"actions": "drop"`) był po cichu zamieniany na wartość domyślną.
+
+### Technicznie
+- `DynamicMesh` (VBO `GL_STREAM_DRAW` z osieroceniem), `MeshBuilder.reset()` i `orientedBox()` bez alokacji; model przebudowywany co klatkę (ok. 500 wierzchołków), ten sam shader co świat (mgła, barwa światła).
+- Format zapisu i generator świata bez zmian (`SAVE_FORMAT` 4, `WORLD_GEN` 3).
+
 ## [0.3.2] – 2026-12-10 – Core Architecture & Modding Update
 
 ### Dodano

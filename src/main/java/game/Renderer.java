@@ -24,6 +24,10 @@ public class Renderer {
     private int drawnChunks;
 
     private final Map<Chunk, Mesh> meshes = new HashMap<>();
+
+    // model gracza (0.3.3): przebudowywany na CPU i wysylany co klatke
+    private final MeshBuilder bodyBuilder = new MeshBuilder();
+    private DynamicMesh bodyMesh;
     private final List<Chunk> dirtyList = new ArrayList<>();
 
     public void init(int width, int height) {
@@ -36,6 +40,7 @@ public class Renderer {
         shader = new Shader("/shaders/block.vert", "/shaders/block.frag");
         skyShader = new Shader("/shaders/sky.vert", "/shaders/sky.frag");
         emptyVao = glGenVertexArrays();
+        if (bodyMesh == null) bodyMesh = new DynamicMesh(MeshBuilder.FLOATS_PER_VERTEX * 3 * 256);
     }
 
     /** Krok 2: bufory ramki i post-processing + stan OpenGL. */
@@ -127,6 +132,15 @@ public class Renderer {
     /** Rysuje klatke 3D + przebieg post-processingu. UI rysuje sie dopiero po tej metodzie. */
     public void render(World world, Camera camera, Atmosphere atm, Weather weather,
                        CameraEffects fx, float time, float fade, ParticleSystem particles) {
+        render(world, camera, atm, weather, fx, time, fade, particles, null);
+    }
+
+    /**
+     * Jak wyzej, z modelem gracza (0.3.3). {@code body == null} = bez postaci (menu, benchmark).
+     * Widok FPS: postac jest rysowana bez glowy - kamera znajduje sie w oczach gracza.
+     */
+    public void render(World world, Camera camera, Atmosphere atm, Weather weather,
+                       CameraEffects fx, float time, float fade, ParticleSystem particles, PlayerModel body) {
         for (Chunk removed : world.drainRemoved()) {
             Mesh m = meshes.remove(removed);
             if (m != null) m.dispose();
@@ -164,6 +178,13 @@ public class Renderer {
             if (dx * forwardX + dz * forwardZ < -40f) continue;
             e.getValue().draw();
             drawnChunks++;
+        }
+
+        if (body != null && bodyMesh != null) {
+            bodyBuilder.reset();
+            body.build(bodyBuilder, false);
+            bodyMesh.upload(bodyBuilder.data(), bodyBuilder.size());
+            bodyMesh.draw();                                 // ten sam shader i uniformy co swiat (mgla, barwa swiatla)
         }
 
         if (particles != null) particles.render(camera, atm, fogEnd, viewportH);
@@ -232,6 +253,7 @@ public class Renderer {
         meshes.clear();
         if (shader != null) shader.dispose();
         if (skyShader != null) skyShader.dispose();
+        if (bodyMesh != null) { bodyMesh.dispose(); bodyMesh = null; }
         if (post != null) post.dispose();
         glDeleteVertexArrays(emptyVao);
     }

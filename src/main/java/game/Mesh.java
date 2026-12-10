@@ -26,6 +26,13 @@ public class Mesh {
         glBindBuffer(GL_ARRAY_BUFFER, vbo);
         glBufferData(GL_ARRAY_BUFFER, buffer, GL_STATIC_DRAW);
 
+        configureLayout();
+
+        glBindVertexArray(0);
+    }
+
+    /** Uklad atrybutow wierzcholka MeshBuilder dla zwiazanego VAO/VBO (wspolny z {@link DynamicMesh}). */
+    static void configureLayout() {
         int stride = MeshBuilder.FLOATS_PER_VERTEX * Float.BYTES;
         glVertexAttribPointer(0, 3, GL_FLOAT, false, stride, 0L);
         glEnableVertexAttribArray(0);
@@ -35,8 +42,6 @@ public class Mesh {
         glEnableVertexAttribArray(2);
         glVertexAttribPointer(3, 1, GL_FLOAT, false, stride, 10L * Float.BYTES);  // material (snieg / lod)
         glEnableVertexAttribArray(3);
-
-        glBindVertexArray(0);
     }
 
     public int getVertexCount() { return vertexCount; }

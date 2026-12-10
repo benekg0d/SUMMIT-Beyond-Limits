@@ -52,6 +52,40 @@ public final class MeshBuilder {
 
     public void material(float m) { material = m; }
 
+    /** Czysci zawartosc bez zwalniania tablicy (siatki przebudowywane co klatke, np. model gracza). */
+    public void reset() {
+        size = 0;
+        clearAnim();
+        material = WorldGenerator.MAT_NONE;
+    }
+
+    // scratch dla orientedBox - bez alokacji w petli renderowania
+    private final float[] obx = new float[8], oby = new float[8], obz = new float[8];
+    private static final int[][] OB_FACES = {{0, 1, 3, 2}, {4, 5, 7, 6}, {0, 1, 5, 4}, {2, 3, 7, 6}, {0, 2, 6, 4}, {1, 3, 7, 5}};
+
+    /**
+     * Prostopadloscian o dowolnej orientacji (0.3.3): srodek (cx,cy,cz), trzy wzajemnie prostopadle osie jednostkowe
+     * a, b, c i polowy wymiarow wzdluz nich. Nie alokuje pamieci. Oswietlenie z normalnych scian (jak triangle()).
+     */
+    public void orientedBox(float cx, float cy, float cz,
+                            float ax, float ay, float az, float ha,
+                            float bx, float by, float bz, float hb,
+                            float qx, float qy, float qz, float hc,
+                            float r, float g, float b) {
+        for (int i = 0; i < 8; i++) {
+            float sa = (i & 1) == 0 ? -ha : ha;
+            float sb = (i & 2) == 0 ? -hb : hb;
+            float sc = (i & 4) == 0 ? -hc : hc;
+            obx[i] = cx + ax * sa + bx * sb + qx * sc;
+            oby[i] = cy + ay * sa + by * sb + qy * sc;
+            obz[i] = cz + az * sa + bz * sb + qz * sc;
+        }
+        for (int[] q : OB_FACES) {
+            triangle(obx[q[0]], oby[q[0]], obz[q[0]], obx[q[1]], oby[q[1]], obz[q[1]], obx[q[2]], oby[q[2]], obz[q[2]], r, g, b, cx, cy, cz);
+            triangle(obx[q[0]], oby[q[0]], obz[q[0]], obx[q[2]], oby[q[2]], obz[q[2]], obx[q[3]], oby[q[3]], obz[q[3]], r, g, b, cx, cy, cz);
+        }
+    }
+
     public float[] data() { return data; }
     public int size() { return size; }
     public int vertexCount() { return size / FLOATS_PER_VERTEX; }

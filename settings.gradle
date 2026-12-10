@@ -1,1 +1,6 @@
+// Automatyczne pobieranie JDK dla toolchaina z build.gradle (0.3.4), gdy JDK 21 nie jest zainstalowany.
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
 rootProject.name = 'SUMMIT Beyond Limits'

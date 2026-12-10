@@ -16,7 +16,7 @@
 - Gry z prawdziwym LWJGL/OpenGL: nowej pętli po podziale `Game.java`, przechwytywania klatki (`glReadPixels`) do miniatury, atlasu czcionki z cyrylicą na GPU, przeciągania myszą w oknie, podglądu miniatur w menu.
 - Dekodowania **MP3** (MP3SPI nie było dostępne) – dźwięki gry po przejściu na `ResourceManager` są dekodowane z bajtów zamiast z URL; testy dźwięku użyły WAV. Sprawdź, czy w grze słychać wiatr, kroki i oddech.
 - `./gradlew build/test/validateGameData/cpuBenchmark`, `packageExe`, instalatora, Windows i `%APPDATA%`.
-- **Benchmarku na GPU** (`--benchmark`) – na docelowym sprzęcie zrób to Ty (`scripts\BENCHMARK.bat`).
+- **Benchmarku na GPU** tutaj – wykonał go autor na docelowym laptopie (wyniki niżej).
 
 ### Do ręcznego sprawdzenia w grze (0.3.4)
 1. Start, intro, ekran ładowania, menu, nowa gra, pauza, wyjście do menu, „Wznów grę”, „Zapisz i wyjdź” (po podziale `Game.java`).
@@ -33,6 +33,23 @@
 | Klatka symulacji (zamieć, cząstki ~4200, lawina, model postaci) | mediana 0,53 ms, 99. percentyl 1,30 ms |
 
 Wniosek: logika gry zajmuje ok. 1–2 ms klatki nawet na słabym CPU – o płynności zdecyduje GPU (renderowanie terenu, cząstek, post-processing). Tego nie dało się zmierzyć tutaj.
+
+## Benchmark na GPU 0.3.4 (docelowy sprzęt, 2026-12-10)
+Laptop: NVIDIA GeForce RTX 5050 Laptop GPU (sterownik 621.40), 12 wątków CPU, Windows 11, Java 27.0.1, 1920×1080 pełny ekran, preset **Ultra** (zasięg 20 chunków, cząstki 150%, detal lodu 150%, animacja wiatru), VSync wyłączony. Dwa przebiegi (20:12 i 21:16); liczby z plików CSV (czas każdej klatki):
+
+| Faza | Śr. FPS (przebieg 1 / 2) | 1% low FPS | Mediana klatki | 99. percentyl | 99,9. percentyl | Najgorsza klatka |
+|---|---|---|---|---|---|---|
+| Czyste niebo (~840 chunków, 0,74 M wierzch.) | 1062 / 1084 | 571 / 578 | 0,86 / 0,84 ms | 1,75 / 1,73 ms | 3,0 / 2,8 ms | 4,5 / 5,2 ms |
+| Zamieć (~6400 cząstek) | 858 / 887 | 506 / 482 | 1,11 / 1,06 ms | 1,98 / 2,07 ms | 2,7 / 3,1 ms | 4,1 / 11,6 ms |
+| Zamieć + lawina (~7100 cząstek) | 793 / 813 | 484 / 492 | 1,22 / 1,18 ms | 2,07 / 2,03 ms | 2,9 / 2,8 ms | 4,7 / 13,2 ms |
+
+Wnioski:
+- Ogromny zapas: nawet 99,9% klatek mieści się w ~3 ms (budżet 60 FPS = 16,7 ms). Ocena benchmarku: „płynnie”.
+- Zamieć i lawina kosztują razem ok. 0,35 ms na klatkę (mediana).
+- Przebiegi powtarzalne (średnie FPS różnią się o ~3%). Klatki 11,6 i 13,2 ms w przebiegu 2 to pojedyncze zdarzenia (1 na ~17 000 klatek, brak w przebiegu 1) – najpewniej GC/system, nie gra.
+- Powtarzalne drobne skoki (4–5 ms) w obu przebiegach: ok. 9,55 s oraz dokładnie przy 20,0 s (przełączenie pogody na zamieć) – jednorazowa praca przy zmianie stanu, nieszkodliwa.
+- Przy > 800 FPS benchmark mierzy głównie narzut CPU/sterownika; karta nie jest nasycona. Aby sprawdzić realny limit GPU – rozdzielczość 1440p/4K lub większy zasięg.
+- W logu: `[LWJGL] Unsupported JNI version detected, this may result in a crash` – skutek Javy 27 z LWJGL 3.3.4. Od tej poprawki build używa toolchaina **Java 21** (zob. BUILDING.md); kolejny benchmark warto powtórzyć na nim.
 
 ## Jak zmierzyć wydajność na docelowym sprzęcie
 1. `scripts\BENCHMARK.bat` (albo `gradlew cpuBenchmark` i `gradlew run --args="--benchmark"`).

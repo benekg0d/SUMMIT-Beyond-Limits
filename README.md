@@ -7,7 +7,7 @@ Wersja: **0.3.4** – *Interfejs ekwipunku, miniatury zapisów, zasoby i język 
 Języki: polski (domyślny), angielski, rosyjski – przełącznik w **Opcje → Język**.
 
 ## Wymagania
-- JDK 17 lub nowszy
+- JDK 17 lub nowszy do uruchomienia Gradle; build używa toolchaina Java 21 (pobierany automatycznie, zob. [BUILDING.md](docs/BUILDING.md))
 - Karta graficzna z OpenGL 3.3
 - Domyślnie Windows. Na Linuksie/macOS zmień w `build.gradle`:
   `def lwjglNatives = "natives-linux"` albo `"natives-macos"` / `"natives-macos-arm64"`
@@ -85,14 +85,14 @@ Ziarno może być też słowem (`--args="everest"`).
 ./gradlew run --args="--benchmark"   # w grze (GPU): 3 fazy po 20 s, VSync wyłączony
 scripts/BENCHMARK.bat                # oba pomiary po kolei (Windows)
 ```
-Wyniki benchmarku w grze: `logs/benchmark.txt` oraz `benchmark_<data>.txt` i `.csv` (czasy wszystkich klatek) w katalogu danych gry. Zob. [TESTING.md](docs/TESTING.md).
+Wyniki benchmarku w grze: `logs/benchmark.txt` oraz `benchmark_<data>.txt` i `.csv` (czasy wszystkich klatek) w katalogu danych gry. Zmierzone na RTX 5050 Laptop, 1080p Ultra: 790–1080 FPS średnio, 1% low ≥ 480 FPS. Zob. [TESTING.md](docs/TESTING.md).
 
 ## Budowanie paczki dla testerów
 ```
 ./gradlew.bat packageExe        # build/dist-exe/SUMMIT Beyond Limits/SUMMIT Beyond Limits.exe (z własnym JRE)
 ./gradlew.bat packageTesterZip  # build/distributions/SUMMIT-Beyond-Limits-<wersja>-windows.zip
 ```
-Wymaga JDK 17+ (jpackage). `-PwinConsole=false` ukrywa okno konsoli. Instalator: `packageInstaller` (potrzebny WiX 3.x).
+jpackage i dołączane JRE pochodzą z toolchaina Java 21 (testerzy dostają Javę 21). `-PwinConsole=false` ukrywa okno konsoli. Instalator: `packageInstaller` (potrzebny WiX 3.x).
 
 ## Zaawansowana wspinaczka (0.2.3)
 Wspinaczka jest główną mechaniką. Stok można pokonać na trzy sposoby: iść (do ok. 43°), wspinać się rękami (do 2.3–2.6 zależnie od podłoża) albo, na stromym, schodzić kontrolowanie.
@@ -164,7 +164,7 @@ Shadery: `src/main/resources/shaders` (`block`, `sky`, `post`, `ui`, `particle`)
 Stałe do zabawy: `Vitals.update` (drenaż, regeneracja), `Weather.Type` (wiatr, widoczność), `Player` (progi nachylenia), `WorldGenerator.PEAK_SCALE` i `SNOW_LINE` (wysokość i wygląd gór).
 
 ## Status testów
-Kod powstaje w środowisku bez GPU i bez dostępu do Maven Central. W 0.3.4 uruchomiono **153 testy JUnit 5** (prawdziwy JUnit 5.10 z pakietów systemu, kompilacja z atrapami API LWJGL/JOML – nie przez Gradle), programy regresyjne, walidację danych, pomiar CPU i programowy podgląd UI (Java2D). **Nie** uruchomiono gry z OpenGL ani dekodera MP3 (MP3SPI) – pierwsze `./gradlew.bat build` i uruchomienie na Twoim komputerze to właściwa weryfikacja. Szczegóły i lista rzeczy do ręcznego sprawdzenia: [TESTING.md](docs/TESTING.md).
+Kod powstaje w środowisku bez GPU i bez dostępu do Maven Central. W 0.3.4 uruchomiono **153 testy JUnit 5** (prawdziwy JUnit 5.10 z pakietów systemu, kompilacja z atrapami API LWJGL/JOML – nie przez Gradle), programy regresyjne, walidację danych, pomiar CPU i programowy podgląd UI (Java2D). Gry z OpenGL ani dekodera MP3 (MP3SPI) nie uruchomiono w środowisku deweloperskim; benchmark na GPU wykonano na docelowym laptopie (gra działa po podziale `Game.java`). Szczegóły i lista rzeczy do ręcznego sprawdzenia: [TESTING.md](docs/TESTING.md).
 
 ## Licencja
 

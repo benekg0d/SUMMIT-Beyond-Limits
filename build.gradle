@@ -36,6 +36,19 @@ dependencies {
     runtimeOnly "org.lwjgl:lwjgl-opengl::${lwjglNatives}"
 }
 
+// Java 21 LTS do kompilacji, testow, `run` i paczek jpackage (0.3.4) - niezaleznie od JDK, na ktorym dziala Gradle.
+// Powod: na Javie 27 LWJGL 3.3.4 zglasza "Unsupported JNI version detected, this may result in a crash".
+// Brakujacy JDK 21 Gradle pobierze sam (plugin foojay w settings.gradle). Kod pozostaje zgodny z Java 17 (release 17).
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+}
+
 application {
     mainClass = 'game.Main'
     applicationDefaultJvmArgs = ['-Djava.awt.headless=true']
@@ -55,14 +68,14 @@ test {
 
 // Programy regresyjne z 0.2.x-0.3.1 (zwykle main(), bez JUnit): ./gradlew regression
 // Kazdy konczy sie kodem != 0 przy bledzie. Uruchamiane na katalogu tymczasowym (-Dsummit.home).
-def regressionTask = { String taskName, String mainCls, List<String> args ->
+def regressionTask = { String taskName, String mainCls, List<String> programArgs ->
     tasks.register(taskName, JavaExec) {
         group = 'verification'
         description = "Test regresyjny ${mainCls}"
         dependsOn tasks.named('testClasses')
         classpath = sourceSets.test.runtimeClasspath
         mainClass = mainCls
-        this.args = args
+        args(programArgs)     // 0.3.4: wczesniej "this.args = args" trafialo w Project i psulo zadanie
         systemProperty 'summit.home', layout.buildDirectory.dir("regression-home/${taskName}").get().asFile.absolutePath
         systemProperty 'java.awt.headless', 'true'
         maxHeapSize = '2g'
@@ -141,7 +154,7 @@ tasks.named('check') {
 //
 // Opcja: -PwinConsole=false wylacza okno konsoli (domyslnie jest wlaczone, bo pokazuje bledy startu;
 // pelny zapis bledow i tak trafia do logs/latest.log).
-// Uwaga: jpackage pochodzi z JDK, na ktorym dziala Gradle (JDK 17+).
+// jpackage (i dolaczane JRE) pochodzi z JDK toolchaina (Java 21), a nie z JDK, na ktorym dziala Gradle.
 // ---------------------------------------------------------------------------------------------
 
 jar {
@@ -162,9 +175,10 @@ tasks.register('stageJpackage', Sync) {
 }
 
 def jpackageCommand = { String type, String destName ->
-    def jpackage = new File(System.getProperty('java.home'), isWindows ? 'bin/jpackage.exe' : 'bin/jpackage')
+    def jdkHome = javaToolchains.launcherFor(java.toolchain).get().metadata.installationPath.asFile
+    def jpackage = new File(jdkHome, isWindows ? 'bin/jpackage.exe' : 'bin/jpackage')
     if (!jpackage.exists()) {
-        throw new GradleException("Nie znaleziono jpackage w ${jpackage}. Uruchom Gradle na pelnym JDK 17+ (nie na samym JRE).")
+        throw new GradleException("Nie znaleziono jpackage w ${jpackage} (JDK toolchaina ${jdkHome}).")
     }
     def input = layout.buildDirectory.dir('jpackage-input').get().asFile
     def dest = layout.buildDirectory.dir(destName).get().asFile

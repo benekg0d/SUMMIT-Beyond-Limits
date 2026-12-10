@@ -1,11 +1,11 @@
 # Budowanie SUMMIT: Beyond Limits (Windows)
 
-Projekt używa Gradle Wrapper, Java 17, LWJGL 3.3.4 i klasy startowej `game.Main`.
+Projekt używa Gradle Wrapper, LWJGL 3.3.4 i klasy startowej `game.Main`. Kod jest zgodny z Java 17 (`--release 17`), a kompilacja, testy, `run` i paczki jpackage używają **toolchaina Java 21 LTS** (0.3.4) – niezależnie od tego, jakim JDK uruchomisz Gradle. Brakujący JDK 21 Gradle pobierze sam (plugin `foojay-resolver-convention` w `settings.gradle`). Powód: na Javie 27 LWJGL 3.3.4 zgłasza „Unsupported JNI version detected, this may result in a crash”.
 
 ## Wymagania
 
 - 64-bitowy Windows 10/11
-- JDK 17 (nie samo JRE); `JAVA_HOME` powinien wskazywać katalog JDK
+- JDK 17 lub nowszy do uruchomienia Gradle (`JAVA_HOME`); JDK 21 do budowania jest pobierany automatycznie, jeśli go brak
 - WiX Toolset 3.x dostępny w `PATH` (wymagany przez `jpackage` do utworzenia instalatora EXE)
 - Połączenie z internetem przy pierwszym buildzie, aby Gradle pobrał zależności
 
@@ -44,7 +44,8 @@ Projekt używa Gradle Wrapper, Java 17, LWJGL 3.3.4 i klasy startowej `game.Main
 - Zasoby z `src/main/resources` (shadery, dane, lokalizacja, `assets/summit/` – tekstury, czcionki, dźwięki; licencje czcionek w `licenses/`) są automatycznie umieszczane w JAR.
 - Ustawienia i zapisy to dane użytkownika (katalog użytkownika, zob. README), nie są pakowane do JAR.
 - Jeśli zmienisz nazwę lub pakiet klasy startowej, zaktualizuj `mainClassName` w `build.gradle`.
-- Instalator EXE wymaga WiX Toolset. Samo posiadanie JDK 17 nie wystarczy.
+- Instalator EXE wymaga WiX Toolset. Samo posiadanie JDK nie wystarczy.
+- `packageExe`/`packageInstaller` biorą `jpackage` i dołączane JRE z JDK toolchaina (Java 21), więc testerzy dostają Javę 21, a nie wersję, na której działa Gradle.
 - Pierwsze uruchomienie EXE przetestuj na komputerze bez zainstalowanej Javy.
 
 ## Testy i pomiary

@@ -5,11 +5,13 @@
 - ✅ Czcionka (`summit:fonts/ui.ttf`, zapasowa `ui_fallback.ttf`) i dźwięki (`summit:sounds/…`) przez `ResourceManager` – paczki zasobów mogą je podmieniać, z walidacją i powrotem do zasobów gry.
 - ✅ UI ekwipunku: przeciąganie myszą, przyciski dzielenia stosu, filtr kategorii z licznikami, sortowanie, zmiana przypisania paska szybkiego dostępu.
 - ✅ Odchudzenie `Game.java` (1079 → ok. 580 linii): `GameWindow`, `LoadingFlow`, `MenuScene`, `PlayController`, `BenchmarkRunner`.
-- ✅ Narzędzia pomiaru wydajności: `gradlew cpuBenchmark`, `--benchmark` z raportem CSV w katalogu danych gry, `scripts/BENCHMARK.bat`. Zmierzono część CPU (TESTING.md).
+- ✅ Narzędzia pomiaru wydajności: `gradlew cpuBenchmark`, `--benchmark` z raportem CSV w katalogu danych gry, `scripts/BENCHMARK.bat`. Zmierzono CPU oraz **GPU na docelowym laptopie** (RTX 5050 Laptop, 1080p Ultra: 790–1080 FPS średnio, 1% low ≥ 480 FPS – TESTING.md).
+- ✅ Build na toolchainie Java 21 LTS (Java 27 dawała ostrzeżenie LWJGL o nieobsługiwanej wersji JNI); naprawione zadania `regression*` w `build.gradle`.
 - ✅ Lokalizacja rosyjska znów utrzymywana: pełny zestaw kluczy, cyrylica w atlasie czcionki, `ru` w przełączniku języka, test spójności języków.
 
 ## Do zrobienia
-- **Pomiary na GPU na docelowym sprzęcie** – wymagają Twojego komputera: `scripts\BENCHMARK.bat`, wyniki z `logs/benchmark_*.txt/.csv` warto dołączyć do zgłoszenia (preset Niska/Średnia/Wysoka).
+- Benchmark na GPU: powtórzyć na Javie 21 (toolchain) i w 1440p/4K – przy 1080p karta nie jest nasycona; pomiar na słabszym sprzęcie (zintegrowane GPU) z presetem Niska/Średnia.
+- Ewentualnie: aktualizacja LWJGL (3.3.4 → nowsza) po sprawdzeniu zgodności z najnowszą Javą.
 - Sprawdzenie w prawdziwej grze zmian 0.3.4, których nie dało się tu uruchomić (lista w TESTING.md: pętla po podziale `Game`, miniatury z GL, przeciąganie w oknie, cyrylica na GPU, dekodowanie MP3 z bajtów).
 - Przegląd tłumaczenia rosyjskiego przez native speakera (tłumaczenie 0.3.4 nie było weryfikowane przez osobę rosyjskojęzyczną). Jednostki w HUD (km/h, m/s, kg) nie są jeszcze lokalizowane.
 - `blizzard_ambience.mp3` (21,7 MB, ok. 11 min) po zdekodowaniu zajmuje ok. 130 MB RAM – warto skrócić do pętli 1–2 min.

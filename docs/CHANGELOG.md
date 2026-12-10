@@ -27,8 +27,11 @@ Format oparty na [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersj
 - Dekodowanie długich dźwięków bez potrójnego zużycia pamięci (bufor PCM bez kopiowania).
 
 ### Technicznie
+- Build: toolchain **Java 21 LTS** dla kompilacji, testów, `run` i jpackage (kod nadal `--release 17`); plugin `foojay-resolver-convention` pobiera JDK 21, gdy go brak. Powód: na Javie 27 LWJGL 3.3.4 ostrzega „Unsupported JNI version detected, this may result in a crash”.
+- Build: naprawione zadania `regressionSurvival/Gameplay/Region` (`this.args = args` w domknięciu ustawiało właściwość projektu – zadania nie dawały się utworzyć).
+- Benchmark na docelowym sprzęcie (RTX 5050 Laptop, 1080p, Ultra): 793–1084 FPS średnio, 1% low 482–578 FPS, 99,9% klatek ≤ 3,1 ms – szczegóły w TESTING.md.
 - Format zapisu zgodny wstecz: `SAVE_FORMAT` 4, nowe opcjonalne pole `thumbnail` w `metadata.json`. Generator świata bez zmian (`WORLD_GEN` 3).
-- Nie uruchomiono gry na GPU ani dekodera MP3 – zob. TESTING.md (lista do ręcznego sprawdzenia).
+- W środowisku deweloperskim nie uruchomiono gry na GPU ani dekodera MP3 – zob. TESTING.md (lista do ręcznego sprawdzenia); benchmark na GPU przeszedł na docelowym laptopie.
 
 ## [0.3.3] – 2026-12-10 – Postać gracza i walidacja danych
 

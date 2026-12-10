@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "summit:chocolate",
+  "legacyNames": [
+    "CHOCOLATE"
+  ],
+  "name": "item.CHOCOLATE.name",
+  "description": "item.CHOCOLATE.desc",
+  "category": "food",
+  "weight": 0.1,
+  "maxStack": 8,
+  "maxDurability": 0,
+  "chargeType": "none",
+  "maxCharge": 0,
+  "use": "eat",
+  "color": "#8A5A3C",
+  "icon": "summit:textures/items/chocolate.png",
+  "model": null,
+  "actions": [
+    "use",
+    "drop"
+  ],
+  "properties": {
+    "calories": 300,
+    "staminaBoost": 14
+  }
+}

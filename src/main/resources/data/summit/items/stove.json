@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "summit:stove",
+  "legacyNames": [
+    "STOVE"
+  ],
+  "name": "item.STOVE.name",
+  "description": "item.STOVE.desc",
+  "category": "tools",
+  "weight": 0.8,
+  "maxStack": 1,
+  "maxDurability": 0,
+  "chargeType": "none",
+  "maxCharge": 0,
+  "use": "melt",
+  "color": "#B0B8C0",
+  "icon": null,
+  "model": null,
+  "actions": [
+    "use",
+    "drop"
+  ],
+  "properties": {
+    "stove": true
+  }
+}

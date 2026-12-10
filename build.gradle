@@ -1,0 +1,212 @@
+
+plugins {
+    id 'application'
+}
+
+version = '0.3.2'
+
+def lwjglVersion = "3.3.4"
+def lwjglNatives = "natives-windows"
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation platform(
+        "org.lwjgl:lwjgl-bom:${lwjglVersion}"
+    )
+
+    implementation "org.lwjgl:lwjgl"
+    implementation "org.lwjgl:lwjgl-glfw"
+    implementation "org.lwjgl:lwjgl-opengl"
+
+    // Dekoder MP3 dla Java Sound API (istniejace pliki .mp3)
+    implementation "com.googlecode.soundlibs:mp3spi:1.9.5.4"
+
+    implementation "org.joml:joml:1.10.8"
+
+    // Testy jednostkowe (0.3.2)
+    testImplementation platform("org.junit:junit-bom:5.10.2")
+    testImplementation "org.junit.jupiter:junit-jupiter"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+
+    runtimeOnly "org.lwjgl:lwjgl::${lwjglNatives}"
+    runtimeOnly "org.lwjgl:lwjgl-glfw::${lwjglNatives}"
+    runtimeOnly "org.lwjgl:lwjgl-opengl::${lwjglNatives}"
+}
+
+application {
+    mainClass = 'game.Main'
+    applicationDefaultJvmArgs = ['-Djava.awt.headless=true']
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+// Testy JUnit 5: ./gradlew test  (nie wymagaja okna ani OpenGL; dane zapisuja do katalogu tymczasowego)
+test {
+    useJUnitPlatform()
+    systemProperty 'java.awt.headless', 'true'
+    systemProperty 'summit.examples', file('examples').absolutePath     // DataValidatorTest (0.3.3)
+    testLogging { events 'failed'; exceptionFormat 'full' }
+}
+
+// Programy regresyjne z 0.2.x-0.3.1 (zwykle main(), bez JUnit): ./gradlew regression
+// Kazdy konczy sie kodem != 0 przy bledzie. Uruchamiane na katalogu tymczasowym (-Dsummit.home).
+def regressionTask = { String taskName, String mainCls, List<String> args ->
+    tasks.register(taskName, JavaExec) {
+        group = 'verification'
+        description = "Test regresyjny ${mainCls}"
+        dependsOn tasks.named('testClasses')
+        classpath = sourceSets.test.runtimeClasspath
+        mainClass = mainCls
+        this.args = args
+        systemProperty 'summit.home', layout.buildDirectory.dir("regression-home/${taskName}").get().asFile.absolutePath
+        systemProperty 'java.awt.headless', 'true'
+        maxHeapSize = '2g'
+    }
+}
+regressionTask('regressionSurvival', 'game.Exp031Test', ['42'])
+regressionTask('regressionGameplay', 'game.GameplayTest', ['42'])
+regressionTask('regressionRegion', 'RegionTest', [])
+tasks.register('regression') {
+    group = 'verification'
+    description = 'Wszystkie programy regresyjne (survival, gameplay, region Everest).'
+    dependsOn 'regressionSurvival', 'regressionGameplay', 'regressionRegion'
+}
+
+// Walidacja danych gry (0.3.3): ./gradlew validateGameData
+// Przedmioty bazowe + przykladowe mody i paczki (examples/), bez okna i bez OpenGL.
+// Raport: build/reports/data-validation/report.txt i report.json; kod != 0 przy bledach (ERROR).
+// Dodatkowe dane do sprawdzenia: -PvalidateMods=KATALOG  -PvalidatePacks=KATALOG
+// (katalog z wieloma modami/paczkami albo pojedynczy mod/paczka).
+tasks.register('validateGameData', JavaExec) {
+    group = 'verification'
+    description = 'Waliduje dane gry: przedmioty bazowe, przykladowe mody i paczki zasobow (bez OpenGL).'
+    dependsOn tasks.named('classes')
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'game.validation.DataValidator'
+    def reportDir = layout.buildDirectory.dir('reports/data-validation')
+    def workDir = layout.buildDirectory.dir('data-validation-home')
+    def baseItems = file('src/main/resources/data/summit/items')
+    def examplesDir = file('examples')
+    inputs.dir(examplesDir).withPropertyName('examples')
+    inputs.dir(file('src/main/resources')).withPropertyName('gameResources')
+    outputs.dir(reportDir).withPropertyName('reports')
+    def cli = [
+        '--work-dir', workDir.get().asFile.absolutePath,
+        '--examples', examplesDir.absolutePath,
+        '--base-items', baseItems.absolutePath,
+        '--report-dir', reportDir.get().asFile.absolutePath
+    ]
+    if (project.hasProperty('validateMods')) cli += ['--mods', file(project.property('validateMods')).absolutePath]
+    if (project.hasProperty('validatePacks')) cli += ['--packs', file(project.property('validatePacks')).absolutePath]
+    args = cli
+    systemProperty 'java.awt.headless', 'true'
+    systemProperty 'summit.home', workDir.get().asFile.absolutePath
+    // dodatkowe katalogi z -P nie sa deklarowane jako wejscia - wtedy zawsze uruchamiaj ponownie
+    outputs.upToDateWhen { !project.hasProperty('validateMods') && !project.hasProperty('validatePacks') }
+}
+
+tasks.named('check') {
+    dependsOn 'validateGameData'
+}
+
+// ---------------------------------------------------------------------------------------------
+// Pakowanie dla testerow (0.2.2)
+//
+//   ./gradlew.bat packageExe        -> build/dist-exe/SUMMIT Beyond Limits/SUMMIT Beyond Limits.exe
+//                                      (aplikacja z wlasnym JRE - nie wymaga zainstalowanej Javy)
+//   ./gradlew.bat packageTesterZip  -> build/distributions/SUMMIT-Beyond-Limits-<wersja>-windows.zip
+//                                      (to, co wysylasz testerom; zawiera tez TESTERS.md i README.md)
+//   ./gradlew.bat packageInstaller  -> build/installer/SUMMIT Beyond Limits-<wersja>.exe
+//                                      (instalator; instaluje sie w profilu uzytkownika, wiec gra moze zapisywac logs/ i saves/;
+//                                       wymaga WiX Toolset 3.x w PATH)
+//
+// Opcja: -PwinConsole=false wylacza okno konsoli (domyslnie jest wlaczone, bo pokazuje bledy startu;
+// pelny zapis bledow i tak trafia do logs/latest.log).
+// Uwaga: jpackage pochodzi z JDK, na ktorym dziala Gradle (JDK 17+).
+// ---------------------------------------------------------------------------------------------
+
+jar {
+    manifest {
+        attributes 'Main-Class': 'game.Main'
+    }
+}
+
+def appDisplayName = 'SUMMIT Beyond Limits'
+def isWindows = System.getProperty('os.name').toLowerCase().contains('win')
+
+tasks.register('stageJpackage', Sync) {
+    description = 'Zbiera jar gry i wszystkie biblioteki (z natywnymi LWJGL) do katalogu wejsciowego jpackage.'
+    dependsOn tasks.named('jar')
+    into layout.buildDirectory.dir('jpackage-input')
+    from tasks.named('jar')
+    from configurations.runtimeClasspath
+}
+
+def jpackageCommand = { String type, String destName ->
+    def jpackage = new File(System.getProperty('java.home'), isWindows ? 'bin/jpackage.exe' : 'bin/jpackage')
+    if (!jpackage.exists()) {
+        throw new GradleException("Nie znaleziono jpackage w ${jpackage}. Uruchom Gradle na pelnym JDK 17+ (nie na samym JRE).")
+    }
+    def input = layout.buildDirectory.dir('jpackage-input').get().asFile
+    def dest = layout.buildDirectory.dir(destName).get().asFile
+    def mainJar = tasks.named('jar').get().archiveFileName.get()
+    def cmd = [
+        jpackage.absolutePath,
+        '--type', type,
+        '--name', appDisplayName,
+        '--app-version', project.version.toString(),
+        '--vendor', 'SUMMIT',
+        '--input', input.absolutePath,
+        '--main-jar', mainJar,
+        '--main-class', 'game.Main',
+        '--java-options', '-Djava.awt.headless=true',
+        '--dest', dest.absolutePath
+    ]
+    if (isWindows && project.findProperty('winConsole') != 'false') cmd << '--win-console'
+    if (isWindows && type != 'app-image') { cmd += ['--win-menu', '--win-shortcut', '--win-dir-chooser', '--win-per-user-install'] }
+    return cmd
+}
+
+tasks.register('packageExe', Exec) {
+    group = 'distribution'
+    description = 'Buduje samodzielna aplikacje Windows (app-image z wlasnym JRE i plikiem .exe).'
+    dependsOn 'stageJpackage'
+    doFirst {
+        delete layout.buildDirectory.dir('dist-exe')
+        commandLine jpackageCommand('app-image', 'dist-exe')
+    }
+    doLast {
+        println "Gotowe: ${layout.buildDirectory.dir('dist-exe').get().asFile}/${appDisplayName}/${appDisplayName}.exe"
+    }
+}
+
+tasks.register('packageInstaller', Exec) {
+    group = 'distribution'
+    description = 'Buduje instalator .exe (wymaga WiX Toolset 3.x w PATH).'
+    dependsOn 'stageJpackage'
+    doFirst {
+        delete layout.buildDirectory.dir('installer')
+        commandLine jpackageCommand('exe', 'installer')
+    }
+    doLast {
+        println "Gotowe: instalator w ${layout.buildDirectory.dir('installer').get().asFile} (instaluje sie w profilu uzytkownika, bez praw administratora)"
+    }
+}
+
+tasks.register('packageTesterZip', Zip) {
+    group = 'distribution'
+    description = 'Pakuje aplikacje + TESTERS.md + README.md do jednego zip-a dla testerow.'
+    dependsOn 'packageExe'
+    archiveFileName = "SUMMIT-Beyond-Limits-${project.version}-windows.zip"
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+    from(layout.buildDirectory.dir("dist-exe/${appDisplayName}")) {
+        into appDisplayName
+    }
+    from('TESTERS.md') { into appDisplayName }
+    from('README.md') { into appDisplayName }
+}

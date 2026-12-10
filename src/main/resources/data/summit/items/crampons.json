@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "summit:crampons",
+  "legacyNames": [
+    "CRAMPONS"
+  ],
+  "name": "item.CRAMPONS.name",
+  "description": "item.CRAMPONS.desc",
+  "category": "climb",
+  "weight": 0.9,
+  "maxStack": 1,
+  "maxDurability": 100,
+  "chargeType": "none",
+  "maxCharge": 0,
+  "equipmentSlot": "crampons",
+  "use": "none",
+  "color": "#B8C4D0",
+  "icon": "summit:textures/items/crampons.png",
+  "model": null,
+  "actions": [
+    "equip",
+    "unequip",
+    "drop"
+  ],
+  "properties": {
+    "cramponsGrip": 1.0,
+    "wear": {
+      "ice": 0.02
+    }
+  }
+}

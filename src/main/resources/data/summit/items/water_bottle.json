@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "summit:water_bottle",
+  "legacyNames": [
+    "WATER_BOTTLE"
+  ],
+  "name": "item.WATER_BOTTLE.name",
+  "description": "item.WATER_BOTTLE.desc",
+  "category": "survival",
+  "weight": 0.25,
+  "maxStack": 1,
+  "maxDurability": 0,
+  "chargeType": "water",
+  "maxCharge": 5,
+  "chargeWeightKg": 0.2,
+  "use": "drink",
+  "color": "#3FB4E0",
+  "icon": "summit:textures/items/water_bottle.png",
+  "model": null,
+  "actions": [
+    "use",
+    "drop"
+  ],
+  "properties": {}
+}

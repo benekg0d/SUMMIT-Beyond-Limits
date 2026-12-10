@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "alpine_extras:merino_jacket",
+  "category": "clothes",
+  "weight": 1.0,
+  "maxStack": 1,
+  "maxDurability": 100,
+  "equipmentSlot": "jacket",
+  "color": "#6B8E5A",
+  "icon": "alpine_extras:textures/items/merino_jacket.png",
+  "actions": [
+    "equip",
+    "unequip",
+    "drop"
+  ],
+  "properties": {
+    "insulation": 0.45,
+    "wear": {
+      "cold": 0.008
+    }
+  }
+}

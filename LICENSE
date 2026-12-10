@@ -1,0 +1,53 @@
+SUMMIT: Beyond Limits
+Copyright (c) 2026 STIFF SOCKS STUDIO. Wszelkie prawa zastrzeżone. / All rights reserved.
+
+--------------------------------------------------------------------------------
+PL
+--------------------------------------------------------------------------------
+
+Kod źródłowy, zasoby (grafiki, dźwięki, dane, teksty) i dokumentacja w tym
+repozytorium są własnością STIFF SOCKS STUDIO i są chronione prawem autorskim.
+
+Udostępnienie repozytorium do wglądu nie oznacza udzielenia licencji. Bez
+uprzedniej pisemnej zgody STIFF SOCKS STUDIO zabronione jest w szczególności:
+  - kopiowanie, rozpowszechnianie lub publikowanie całości albo części,
+  - modyfikowanie i tworzenie utworów zależnych,
+  - sprzedaż, sublicencjonowanie lub inne wykorzystanie komercyjne.
+
+Dozwolone jest przeglądanie kodu na platformie, na której jest udostępniony,
+w zakresie wynikającym z jej regulaminu, oraz tworzenie modów danych i paczek
+zasobów do własnego użytku w sposób opisany w docs/MODDING.md
+i docs/RESOURCE_PACKS.md.
+
+Komponenty stron trzecich (m.in. LWJGL, JOML, mp3spi, czcionki na licencji
+SIL Open Font License w src/main/resources/fonts) pozostają objęte własnymi
+licencjami; niniejsze zastrzeżenie ich nie dotyczy.
+
+OPROGRAMOWANIE JEST DOSTARCZANE „TAK JAK JEST”, BEZ JAKICHKOLWIEK GWARANCJI.
+W ŻADNYM WYPADKU AUTORZY NIE PONOSZĄ ODPOWIEDZIALNOŚCI ZA SZKODY WYNIKŁE
+Z JEGO UŻYCIA.
+
+--------------------------------------------------------------------------------
+EN
+--------------------------------------------------------------------------------
+
+The source code, assets (graphics, sounds, data, texts) and documentation in
+this repository are the property of STIFF SOCKS STUDIO and are protected by
+copyright.
+
+Making this repository publicly viewable does not grant any license. Without
+prior written permission from STIFF SOCKS STUDIO you may not, in particular:
+  - copy, distribute or publish it in whole or in part,
+  - modify it or create derivative works,
+  - sell, sublicense or otherwise use it commercially.
+
+You may view the code on the platform where it is published, as permitted by
+that platform's terms, and create data mods and resource packs for personal use
+as described in docs/MODDING.md and docs/RESOURCE_PACKS.md.
+
+Third-party components (including LWJGL, JOML, mp3spi and the fonts under the
+SIL Open Font License in src/main/resources/fonts) remain under their own
+licenses and are not covered by this notice.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. IN NO EVENT
+SHALL THE AUTHORS BE LIABLE FOR ANY DAMAGES ARISING FROM ITS USE.

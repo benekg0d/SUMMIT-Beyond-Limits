@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "summit:fuel",
+  "legacyNames": [
+    "FUEL"
+  ],
+  "name": "item.FUEL.name",
+  "description": "item.FUEL.desc",
+  "category": "survival",
+  "weight": 0.5,
+  "maxStack": 1,
+  "maxDurability": 0,
+  "chargeType": "fuel",
+  "maxCharge": 100,
+  "chargeWeightKg": 0.004,
+  "use": "none",
+  "color": "#E8742A",
+  "icon": "summit:textures/items/fuel.png",
+  "model": null,
+  "actions": [
+    "drop"
+  ],
+  "properties": {}
+}

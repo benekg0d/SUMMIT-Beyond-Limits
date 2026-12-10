@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "alpine_extras:pro_ice_axe",
+  "category": "climb",
+  "weight": 0.75,
+  "maxStack": 1,
+  "maxDurability": 140,
+  "equipmentSlot": "axe",
+  "color": "#9FB8D8",
+  "icon": "alpine_extras:textures/items/pro_ice_axe.png",
+  "actions": [
+    "equip",
+    "unequip",
+    "drop"
+  ],
+  "properties": {
+    "iceAxe": true,
+    "brakingMultiplier": 1.25,
+    "wear": {
+      "climbing": 0.02,
+      "arresting": 0.9
+    }
+  }
+}

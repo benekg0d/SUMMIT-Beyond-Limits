@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "summit:tent",
+  "legacyNames": [
+    "TENT"
+  ],
+  "name": "item.TENT.name",
+  "description": "item.TENT.desc",
+  "category": "survival",
+  "weight": 3.5,
+  "maxStack": 1,
+  "maxDurability": 0,
+  "chargeType": "none",
+  "maxCharge": 0,
+  "use": "pitch",
+  "color": "#E0782C",
+  "icon": null,
+  "model": null,
+  "actions": [
+    "use",
+    "drop"
+  ],
+  "properties": {}
+}

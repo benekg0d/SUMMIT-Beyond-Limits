@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "summit:ice_screw",
+  "legacyNames": [
+    "ICE_SCREW"
+  ],
+  "name": "item.ICE_SCREW.name",
+  "description": "item.ICE_SCREW.desc",
+  "category": "climb",
+  "weight": 0.15,
+  "maxStack": 10,
+  "maxDurability": 0,
+  "chargeType": "none",
+  "maxCharge": 0,
+  "use": "none",
+  "color": "#8FC8E8",
+  "icon": null,
+  "model": null,
+  "actions": [
+    "drop"
+  ],
+  "properties": {
+    "iceScrew": true
+  }
+}

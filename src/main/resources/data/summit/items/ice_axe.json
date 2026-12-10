@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "summit:ice_axe",
+  "legacyNames": [
+    "ICE_AXE"
+  ],
+  "name": "item.ICE_AXE.name",
+  "description": "item.ICE_AXE.desc",
+  "category": "climb",
+  "weight": 0.6,
+  "maxStack": 1,
+  "maxDurability": 100,
+  "chargeType": "none",
+  "maxCharge": 0,
+  "equipmentSlot": "axe",
+  "use": "none",
+  "color": "#C8D0D8",
+  "icon": "summit:textures/items/ice_axe.png",
+  "model": null,
+  "actions": [
+    "equip",
+    "unequip",
+    "drop"
+  ],
+  "properties": {
+    "iceAxe": true,
+    "brakingMultiplier": 1.0,
+    "wear": {
+      "climbing": 0.03,
+      "arresting": 1.2
+    }
+  }
+}

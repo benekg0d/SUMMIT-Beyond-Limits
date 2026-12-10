@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "summit:energy_bar",
+  "legacyNames": [
+    "ENERGY_BAR"
+  ],
+  "name": "item.ENERGY_BAR.name",
+  "description": "item.ENERGY_BAR.desc",
+  "category": "food",
+  "weight": 0.1,
+  "maxStack": 10,
+  "maxDurability": 0,
+  "chargeType": "none",
+  "maxCharge": 0,
+  "use": "eat",
+  "color": "#FFAA50",
+  "icon": "summit:textures/items/energy_bar.png",
+  "model": null,
+  "actions": [
+    "use",
+    "drop"
+  ],
+  "properties": {
+    "calories": 450,
+    "staminaBoost": 10
+  }
+}

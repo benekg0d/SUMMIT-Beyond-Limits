@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "summit:diamox",
+  "legacyNames": [
+    "DIAMOX"
+  ],
+  "name": "item.DIAMOX.name",
+  "description": "item.DIAMOX.desc",
+  "category": "tools",
+  "weight": 0.02,
+  "maxStack": 10,
+  "maxDurability": 0,
+  "chargeType": "none",
+  "maxCharge": 0,
+  "use": "diamox",
+  "color": "#F0E0A0",
+  "icon": null,
+  "model": null,
+  "actions": [
+    "use",
+    "drop"
+  ],
+  "properties": {}
+}

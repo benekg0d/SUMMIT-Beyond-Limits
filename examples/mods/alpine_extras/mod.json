@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "alpine_extras",
+  "name": "Alpine Extras",
+  "version": "1.0.0",
+  "author": "STIFF SOCKS STUDIO (przykład)",
+  "description": "Przykładowy mod danych: kurtka merino, profesjonalny czekan i mieszanka orzechów.",
+  "modFormat": 1,
+  "supportedGameVersions": [
+    "0.3.*"
+  ],
+  "dependencies": []
+}

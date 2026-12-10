@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "summit:pack_large",
+  "legacyNames": [
+    "PACK_LARGE"
+  ],
+  "name": "item.PACK_LARGE.name",
+  "description": "item.PACK_LARGE.desc",
+  "category": "survival",
+  "weight": 1.8,
+  "maxStack": 1,
+  "maxDurability": 100,
+  "chargeType": "none",
+  "maxCharge": 0,
+  "equipmentSlot": "backpack",
+  "use": "none",
+  "color": "#2F5F9F",
+  "icon": null,
+  "model": null,
+  "actions": [
+    "equip",
+    "unequip",
+    "drop"
+  ],
+  "properties": {
+    "packCapacityKg": 35
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "summit:rope",
+  "legacyNames": [
+    "ROPE"
+  ],
+  "name": "item.ROPE.name",
+  "description": "item.ROPE.desc",
+  "category": "climb",
+  "weight": 3.0,
+  "maxStack": 1,
+  "maxDurability": 0,
+  "chargeType": "rope",
+  "maxCharge": 60,
+  "use": "none",
+  "color": "#3FA66B",
+  "icon": null,
+  "model": null,
+  "actions": [
+    "drop"
+  ],
+  "properties": {}
+}

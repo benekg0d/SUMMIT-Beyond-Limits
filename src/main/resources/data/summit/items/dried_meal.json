@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "summit:dried_meal",
+  "legacyNames": [
+    "DRIED_MEAL"
+  ],
+  "name": "item.DRIED_MEAL.name",
+  "description": "item.DRIED_MEAL.desc",
+  "category": "food",
+  "weight": 0.25,
+  "maxStack": 6,
+  "maxDurability": 0,
+  "chargeType": "none",
+  "maxCharge": 0,
+  "use": "cook",
+  "color": "#D8A24A",
+  "icon": "summit:textures/items/dried_meal.png",
+  "model": null,
+  "actions": [
+    "use",
+    "drop"
+  ],
+  "properties": {
+    "calories": 900,
+    "staminaBoost": 12,
+    "warmth": 0.25,
+    "fuelCost": 6,
+    "requiresStove": true
+  }
+}

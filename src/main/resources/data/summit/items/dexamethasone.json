@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "summit:dexamethasone",
+  "legacyNames": [
+    "DEXAMETHASONE"
+  ],
+  "name": "item.DEXAMETHASONE.name",
+  "description": "item.DEXAMETHASONE.desc",
+  "category": "tools",
+  "weight": 0.05,
+  "maxStack": 6,
+  "maxDurability": 0,
+  "chargeType": "none",
+  "maxCharge": 0,
+  "use": "dex",
+  "color": "#F0F0F0",
+  "icon": null,
+  "model": null,
+  "actions": [
+    "use",
+    "drop"
+  ],
+  "properties": {}
+}

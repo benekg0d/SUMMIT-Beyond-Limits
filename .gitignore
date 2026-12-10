@@ -1,0 +1,19 @@
+# Gradle / IDE
+.gradle/
+build/
+out/
+.idea/
+*.iml
+*.class
+# Dane uzytkownika - nigdy do repozytorium
+settings.properties
+saves/
+logs/
+crash-reports/
+screenshots/
+config/
+# Pakiety i JRE
+*.zip
+*.exe
+jre/
+runtime/

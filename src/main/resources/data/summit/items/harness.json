@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "summit:harness",
+  "legacyNames": [
+    "HARNESS"
+  ],
+  "name": "item.HARNESS.name",
+  "description": "item.HARNESS.desc",
+  "category": "climb",
+  "weight": 0.4,
+  "maxStack": 1,
+  "maxDurability": 100,
+  "chargeType": "none",
+  "maxCharge": 0,
+  "equipmentSlot": "harness",
+  "use": "none",
+  "color": "#E0B040",
+  "icon": "summit:textures/items/harness.png",
+  "model": null,
+  "actions": [
+    "equip",
+    "unequip",
+    "drop"
+  ],
+  "properties": {
+    "harness": true
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "summit:pack_small",
+  "legacyNames": [
+    "PACK_SMALL"
+  ],
+  "name": "item.PACK_SMALL.name",
+  "description": "item.PACK_SMALL.desc",
+  "category": "survival",
+  "weight": 0.9,
+  "maxStack": 1,
+  "maxDurability": 100,
+  "chargeType": "none",
+  "maxCharge": 0,
+  "equipmentSlot": "backpack",
+  "use": "none",
+  "color": "#4F7FB0",
+  "icon": null,
+  "model": null,
+  "actions": [
+    "equip",
+    "unequip",
+    "drop"
+  ],
+  "properties": {
+    "packCapacityKg": 20
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "summit:boots",
+  "legacyNames": [
+    "BOOTS"
+  ],
+  "name": "item.BOOTS.name",
+  "description": "item.BOOTS.desc",
+  "category": "clothes",
+  "weight": 1.9,
+  "maxStack": 1,
+  "maxDurability": 100,
+  "chargeType": "none",
+  "maxCharge": 0,
+  "equipmentSlot": "boots",
+  "use": "none",
+  "color": "#7A5A3A",
+  "icon": "summit:textures/items/boots.png",
+  "model": null,
+  "actions": [
+    "equip",
+    "unequip",
+    "drop"
+  ],
+  "properties": {
+    "insulation": 0.1,
+    "wear": {
+      "moving": 0.004
+    }
+  }
+}

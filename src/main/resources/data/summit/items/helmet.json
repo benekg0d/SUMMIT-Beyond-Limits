@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "summit:helmet",
+  "legacyNames": [
+    "HELMET"
+  ],
+  "name": "item.HELMET.name",
+  "description": "item.HELMET.desc",
+  "category": "clothes",
+  "weight": 0.4,
+  "maxStack": 1,
+  "maxDurability": 100,
+  "chargeType": "none",
+  "maxCharge": 0,
+  "equipmentSlot": "helmet",
+  "use": "none",
+  "color": "#E8E0D0",
+  "icon": "summit:textures/items/helmet.png",
+  "model": null,
+  "actions": [
+    "equip",
+    "unequip",
+    "drop"
+  ],
+  "properties": {
+    "insulation": 0.05,
+    "impactMultiplier": 0.85
+  }
+}

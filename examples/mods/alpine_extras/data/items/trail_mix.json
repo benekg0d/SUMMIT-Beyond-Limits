@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "alpine_extras:trail_mix",
+  "category": "food",
+  "weight": 0.12,
+  "maxStack": 12,
+  "use": "eat",
+  "color": "#C9873A",
+  "icon": "alpine_extras:textures/items/trail_mix.png",
+  "actions": [
+    "use",
+    "drop"
+  ],
+  "properties": {
+    "calories": 380,
+    "staminaBoost": 12
+  }
+}

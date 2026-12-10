@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    "helmet",
+    "goggles",
+    "light_jacket",
+    "down_jacket",
+    "gloves",
+    "boots",
+    "pack_small",
+    "pack_large",
+    "harness",
+    "crampons",
+    "ice_axe",
+    "rope",
+    "ice_screw",
+    "oxygen_bottle",
+    "o2_mask",
+    "fuel",
+    "water_bottle",
+    "tent",
+    "stove",
+    "first_aid",
+    "dexamethasone",
+    "diamox",
+    "energy_bar",
+    "chocolate",
+    "dried_meal"
+  ]
+}

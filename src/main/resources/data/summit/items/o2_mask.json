@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "summit:o2_mask",
+  "legacyNames": [
+    "O2_MASK"
+  ],
+  "name": "item.O2_MASK.name",
+  "description": "item.O2_MASK.desc",
+  "category": "survival",
+  "weight": 0.4,
+  "maxStack": 1,
+  "maxDurability": 0,
+  "chargeType": "none",
+  "maxCharge": 0,
+  "use": "none",
+  "color": "#6FB6D8",
+  "icon": "summit:textures/items/o2_mask.png",
+  "model": null,
+  "actions": [
+    "drop"
+  ],
+  "properties": {
+    "oxygenMask": true
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "summit:first_aid",
+  "legacyNames": [
+    "FIRST_AID"
+  ],
+  "name": "item.FIRST_AID.name",
+  "description": "item.FIRST_AID.desc",
+  "category": "tools",
+  "weight": 0.5,
+  "maxStack": 3,
+  "maxDurability": 0,
+  "chargeType": "none",
+  "maxCharge": 0,
+  "use": "heal",
+  "color": "#E04848",
+  "icon": null,
+  "model": null,
+  "actions": [
+    "use",
+    "drop"
+  ],
+  "properties": {}
+}

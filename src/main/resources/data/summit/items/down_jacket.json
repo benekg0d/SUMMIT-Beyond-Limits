@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "summit:down_jacket",
+  "legacyNames": [
+    "DOWN_JACKET"
+  ],
+  "name": "item.DOWN_JACKET.name",
+  "description": "item.DOWN_JACKET.desc",
+  "category": "clothes",
+  "weight": 1.4,
+  "maxStack": 1,
+  "maxDurability": 100,
+  "chargeType": "none",
+  "maxCharge": 0,
+  "equipmentSlot": "jacket",
+  "use": "none",
+  "color": "#D9482F",
+  "icon": "summit:textures/items/down_jacket.png",
+  "model": null,
+  "actions": [
+    "equip",
+    "unequip",
+    "drop"
+  ],
+  "properties": {
+    "insulation": 0.6,
+    "wear": {
+      "cold": 0.01
+    }
+  }
+}

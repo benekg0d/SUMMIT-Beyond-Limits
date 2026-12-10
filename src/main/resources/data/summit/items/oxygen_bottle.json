@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "summit:oxygen_bottle",
+  "legacyNames": [
+    "OXYGEN_BOTTLE"
+  ],
+  "name": "item.OXYGEN_BOTTLE.name",
+  "description": "item.OXYGEN_BOTTLE.desc",
+  "category": "survival",
+  "weight": 3.0,
+  "maxStack": 1,
+  "maxDurability": 0,
+  "chargeType": "oxygen",
+  "maxCharge": 100,
+  "use": "oxygen",
+  "color": "#4AA8E8",
+  "icon": "summit:textures/items/oxygen_bottle.png",
+  "model": null,
+  "actions": [
+    "use",
+    "drop"
+  ],
+  "properties": {}
+}

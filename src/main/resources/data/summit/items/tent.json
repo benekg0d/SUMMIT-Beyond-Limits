@@ -14,7 +14,7 @@
   "maxCharge": 0,
   "use": "pitch",
   "color": "#E0782C",
-  "icon": null,
+  "icon": "summit:textures/items/tent.png",
   "model": null,
   "actions": [
     "use",

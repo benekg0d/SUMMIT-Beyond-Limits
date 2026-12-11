@@ -14,7 +14,7 @@
   "maxCharge": 0,
   "use": "none",
   "color": "#8FC8E8",
-  "icon": null,
+  "icon": "summit:textures/items/ice_screw.png",
   "model": null,
   "actions": [
     "drop"

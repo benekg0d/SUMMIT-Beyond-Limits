@@ -14,7 +14,7 @@
   "maxCharge": 0,
   "use": "melt",
   "color": "#B0B8C0",
-  "icon": null,
+  "icon": "summit:textures/items/stove.png",
   "model": null,
   "actions": [
     "use",

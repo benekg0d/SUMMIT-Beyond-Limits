@@ -14,7 +14,7 @@
   "maxCharge": 0,
   "use": "heal",
   "color": "#E04848",
-  "icon": null,
+  "icon": "summit:textures/items/first_aid.png",
   "model": null,
   "actions": [
     "use",

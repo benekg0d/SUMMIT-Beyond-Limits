@@ -14,7 +14,7 @@
   "maxCharge": 0,
   "use": "diamox",
   "color": "#F0E0A0",
-  "icon": null,
+  "icon": "summit:textures/items/diamox.png",
   "model": null,
   "actions": [
     "use",

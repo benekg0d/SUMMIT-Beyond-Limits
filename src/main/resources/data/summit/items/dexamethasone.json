@@ -14,7 +14,7 @@
   "maxCharge": 0,
   "use": "dex",
   "color": "#F0F0F0",
-  "icon": null,
+  "icon": "summit:textures/items/dexamethasone.png",
   "model": null,
   "actions": [
     "use",

@@ -14,7 +14,7 @@
   "maxCharge": 60,
   "use": "none",
   "color": "#3FA66B",
-  "icon": null,
+  "icon": "summit:textures/items/rope.png",
   "model": null,
   "actions": [
     "drop"

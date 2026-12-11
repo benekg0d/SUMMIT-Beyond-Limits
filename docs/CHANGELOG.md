@@ -2,6 +2,20 @@
 
 Format oparty na [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersjonowanie [SemVer](https://semver.org/lang/pl/).
 
+## [Unreleased]
+
+### Dodano
+- **Nowe ikony PNG przedmiotów** (z `resources/game/icons`, skopiowane do `assets/summit/textures/items/` i podpięte polem `icon` w `data/summit/items/*.json`):
+  - `tent.png` → Namiot (`summit:tent`)
+  - `backpack.png` → Mały plecak (`summit:pack_small`)
+  - `big_backpack.png` → Plecak wyprawowy (`summit:pack_large`)
+  - `rope.png` → Lina 60 m (`summit:rope`)
+  - `screw.png` → Śruba lodowa (`summit:ice_screw`)
+  - `pils.png` → Diamox (`summit:diamox`); Deksametazon (`summit:dexamethasone`) dostał wariant tej ikony z niebieską butelką, żeby oba leki dało się odróżnić w ekwipunku.
+  - `first_aid.png` → Apteczka (`summit:first_aid`)
+  - `kitchen.png` → Kuchenka gazowa (`summit:stove`, plik `stove.png`)
+- Wszystkie przedmioty gry mają teraz ikony PNG; rysunki z prymitywów w `ItemIcons` zostają jako zapas dla brakujących plików i przedmiotów z modów.
+
 ## [0.3.4] – 2026-12-10 – Interfejs ekwipunku, miniatury zapisów, zasoby i język rosyjski
 
 ### Dodano

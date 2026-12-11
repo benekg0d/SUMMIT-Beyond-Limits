@@ -15,7 +15,7 @@
   "equipmentSlot": "backpack",
   "use": "none",
   "color": "#2F5F9F",
-  "icon": null,
+  "icon": "summit:textures/items/pack_large.png",
   "model": null,
   "actions": [
     "equip",
